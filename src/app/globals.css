@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * StudentPulse Design Tokens (CLAUDE.md Part 7 — source of truth).
+ * Academic, light, high-contrast for sunlight and low-end Android phones.
+ * System fonts only (serif is reserved for the StudentPulse wordmark).
+ */
+:root {
+  /* Core surfaces and text */
+  --bg: #ffffff;
+  --surface-info: #e8e9f5;
+  --line: #e0e2ea;
+  --text: #1a1a1a;
+  --text-soft: #5c5c5c;
+
+  /* Brand colours (sampled from the EBSU crest) */
+  --brand-primary: #2a2f78;
+  --brand-primary-hover: #212560;
+  --brand-accent: #5fb197;
+  --brand-accent-tint: #e3f3ec;
+  --brand-accent-text: #1f6b55;
+
+  /* Status colours (same everywhere; always paired with words) */
+  --status-verified: #1f6b55;
+  --status-pending: #8a5a00;
+  --status-resolved: #2a2f78;
+  --status-urgent: #b4261e;
+
+  /* Campus dot colours (small dots beside plain text, never filled tags) */
+  --campus-permsite: #7f55c9;
+  --campus-ishieke: #d85a30;
+  --campus-presco: #c98a12;
+  --campus-cas: #d4537e;
+
+  /* Font stacks: system fonts only for speed and offline reliability */
+  --font-system-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-wordmark-serif: Georgia, "Times New Roman", Times, serif;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-soft: var(--text-soft);
+  --color-primary: var(--brand-primary);
+  --color-accent: var(--brand-accent);
+  --color-accent-tint: var(--brand-accent-tint);
+  --color-accent-text: var(--brand-accent-text);
+  --color-info: var(--surface-info);
+  --color-notice: var(--status-urgent);
+  --font-sans: var(--font-system-sans);
+  --font-serif: var(--font-wordmark-serif);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-system-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible keyboard focus ring on every background. */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--brand-accent-tint);
+  color: var(--text);
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -11,7 +11,7 @@ Student: email-only login. Terms and Privacy Policy accepted at sign-up. Matric 
 Admin: set by the moderator, scoped to one or several campuses and to specific modules. Cannot permanently delete anything. Cannot see the identity of anonymous posters.
 Moderator: everything an admin can do, plus managing admins, switching modules on or off, granting time-limited privileges, reading the audit log, undoing admin actions, freezing admins, and seeing the identity behind anonymous complaints.
 Global rules
-Admins only hide or soft-delete. Permanent removal is for the moderator only, after a waiting period.
+Admins only hide or soft-delete. Permanent removal is for the moderator only, after a waiting period (30 days for hidden/removed content; author-deleted posts remain visible to admins for 14 days and moderators for 21 days).
 Every admin and moderator action is written to an audit log with before and after state, so it can be undone.
 Permissions are enforced in the database, not only in the screens.
 The app is built in separate modules. Each has an on/off switch, settings and a permission slot. New modules appear on the moderator screen automatically.
@@ -29,11 +29,12 @@ A one-line “Today” bar sits under the header: notices, events and the fare r
 Post types: Notice (exams, fees, registration), Event, Deal, Lost, Other.
 Event posts: date (required), time (optional), venue, optional end date.
 Lost posts: Lost or Found, where, date, and an optional contact shown only to logged-in students. Finders should leave out one identifying detail and ask claimants to describe it. Photos come later. Lost and Found stays a post type for now and can become its own module if demand grows.
-Images (later): posts and Lost and Found use the same size and compression limits. Guests cannot see post or Lost and Found photos; they see a “Log in to view photo” placeholder so the layout does not jump. Places photos stay visible to guests (assumed, owner to confirm).
+Images (later): posts and Lost and Found use the same size and compression limits. Guests cannot see post or Lost and Found photos; they see a “Log in to view photo” placeholder so the layout does not jump. Places photos stay visible to guests (confirmed by owner).
 Notice posts show one small line: “Unverified · confirm with your department”. Other types show no label until verification starts; then a “Verified” badge appears.
 Confirm and Dispute (Notice posts only, for now): two quiet buttons with counts, for example “Confirm 3” and “Dispute 4”. Voting needs login and a home campus that is one of the campuses in the post’s audience; a student without a home campus sees a one-tap “Set your home campus to vote”. One vote per account (changeable), and a poster cannot vote on their own post. The line becomes “Disputed · check with your department” in amber as soon as there are at least 5 total votes, at least 3 disputes, and disputes at least equal to confirms. There is no delay. The post then goes to the admin queue, separate from abuse reports. A rep’s verification later overrides the crowd signal. Votes are a signal, not proof, so the wording always says to check with the department.
 Report moves into the post’s More menu so the action row stays light.
 No auto-expire. Always show post age.
+Authors can edit or delete their own posts. Author-deleted posts are soft-deleted and remain visible to admins for 14 days and moderators for 21 days.
 3 or more reports hide a post until an admin reviews it.
 Posting (logged in only)
 Flow: choose the type, write the text (500-character counter), event fields if it is an Event, an optional “Where” row (campus and spot) for Event, Deal and Lost, then one “For:” row for the audience. “Where” is where it happens; “For” is who it is for, so an event at Ishieke can be open to all campuses. “For” defaults to the poster’s home campus, or All campuses if none is set.
@@ -98,6 +99,8 @@ Code is plain and commented so a new developer can follow it. Clear over clever.
 Every change is a small saved step with a clear name.
 Build the core structure early: roles, module list, audit log, soft-delete convention.
 Secrets such as keys and passwords never go in the code or in GitHub. Use an environment file that Git ignores.
+Parameterize all database queries (use the Supabase query builder or parameterized RPCs; never concatenate or interpolate user input into SQL strings) to prevent injection attacks. Guard against other exploits including XSS (avoid raw HTML rendering), CSRF, clickjacking, broken access control/IDOR, exposed server-only secrets, and abuse via strict RLS, server-side input validation, security headers, and rate limits.
+Retention and account rules (confirmed by owner): hidden or removed content is kept 30 days before the moderator can purge it; deleting an account removes the profile and email and anonymises the person’s posts and comments (subject to legal review); moderators can view a user’s email and matric number when needed, with each view logged in the audit log.
 Keep it light: system fonts only, no heavy libraries, images lazy-loaded and compressed, and test on a slow connection.
 Votes and +1 taps update instantly and roll back if the server refuses them.
 Every list has empty, loading, offline and error states.
@@ -120,3 +123,4 @@ Icons: one outline family with one stroke weight.
 Header: emblem placeholder, the serif wordmark “StudentPulse”, and the motto “Excellence Through Hardwork” in small text underneath. The tagline “Updates • Places • Fares • Voice” appears on the sign-in and About screens, and the About screen says “Unofficial student app”.
 Navigation: text tabs for campuses with a green underline on the active one; bottom bar with a green mark on the active item.
 Sunlight and low-end phones: strong contrast, 44px tap areas, state conveyed by words as well as colour.
+Secondary design reference: unvibe.md is committed alongside this repo as a secondary UI checklist; whenever unvibe.md and CLAUDE.md disagree, CLAUDE.md wins.
