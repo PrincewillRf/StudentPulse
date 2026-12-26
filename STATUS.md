@@ -16,7 +16,8 @@
 | 5b | Confirm and Dispute on Notice posts | In progress | Migration `0005_feed_votes.sql` applied on `studentpulse-dev` (`feed_votes` & aggregate view verified). Pending: live multi-account vote test. |
 | 6 | Minimal admin: reports queue, hide/restore, name merging | In progress | Migration `0006_admin_actions.sql` applied; moderator account verified live renaming faculty & department on `/admin` (`65d8b6c` checks admin expiry in Postgres). Pending: test Hide/Keep report queue live. |
 | 7 | Transport: fare board, vote poll, fare complaints | In progress | `0007_transport.sql` live on `studentpulse-dev` (all 3 endpoints `HTTP 200`), Vercel deployed (`dpl_2tCiDXEyAxpzx8cgRmki4pCijbTm`), `/transport` & `/transport/[slug]`, live fare range in Feed Today bar, unit tests. Pending: live voting/complaint test + run `0008_audit_fixes.sql`. |
-| Audit | Pre-pilot Permission Audit & Isolation Check | In progress | Read-only audit completed; fixes written in `0008_audit_fixes.sql` + `verify_step8_audit_fixes.sql`, `public-preview.ts` cleanup, duplicate root SQL removed. Pending: owner runs `0008_audit_fixes.sql` in `studentpulse-dev` and verifies. |
+| Audit | Pre-pilot Permission Audit & Isolation Check | Done | Read-only audit completed; `0008_audit_fixes.sql` applied & verified by owner on `studentpulse-dev`; `public-preview.ts` cleanup & duplicate root SQL removed (`f18430d`). |
+| Layout | Responsive tablet & desktop layout | Done | Sticky left sidebar (`DesktopSideNav`) on `md+`, fixed `BottomNav` kept on mobile (`< md`), wider `max-w-6xl` app frame, 2-column `TransportBoard` grid on `md+`, balanced centered layouts on auth/legal pages. |
 | Pilot | One campus, about 20 students | Not started | Next after Step 7 SQL + Permission Audit + Isolation Check |
 | 8 | Moderator screen: modules, admins, temporary access, audit log, undo | Not started | |
 | 9 | Places and reviews | Not started | |
@@ -41,10 +42,10 @@
 - Pilot campus selection.
 - Legal review of Terms of Use & Privacy Policy (NDPA 2023).
 - Permission for EBSU crest/motto (placeholder emblem stays until granted).
-- **Supabase `studentpulse-dev` live & verified (26 Dec 2026):** Migrations `0001`–`0007` applied on `itsaklrnwybsyjfkdfja` (EU West 3, Postgres 17.11); all REST endpoints return `HTTP 200`, 4 campuses seeded, 12 modules seeded (`messages = false`), zero RLS recursion. `studentpulse-live` (`yerzggrcmjrqtcqiytsy`) remains untouched.
-- **Vercel public link live:** `https://studentpulse-sooty.vercel.app` redeployed with `fe08538` (`dpl_2tCiDXEyAxpzx8cgRmki4pCijbTm`, `READY`, Vercel Authentication OFF).
+- **Supabase `studentpulse-dev` live & verified (26 Dec 2026):** Migrations `0001`–`0008` applied on `itsaklrnwybsyjfkdfja` (EU West 3, Postgres 17.11); owner confirmed `0008_audit_fixes.sql` + `verify_step8_audit_fixes.sql` done. `studentpulse-live` (`yerzggrcmjrqtcqiytsy`) remains untouched.
+- **Vercel public link live:** `https://studentpulse-sooty.vercel.app` (Vercel Authentication OFF). Ready to redeploy with responsive layout after Step 8 or immediately on request.
 - **Pre-pilot Audit decisions confirmed (26 Dec 2026):** Single-campus admins stay allowed to act on `All campuses` items and `transport` admins across all 6 routes (both audited so moderators can undo changes in Step 8); duplicate root `run_all_0001_to_0006.sql` deleted.
-- **Next owner actions:** Run `supabase/migrations/0008_audit_fixes.sql` (then `supabase/verify_step8_audit_fixes.sql`) in `studentpulse-dev`, finish live Feed/Comments/Vote/Admin/Transport tests, add a second backup moderator account before launch, and set Supabase Auth Redirect URLs for password recovery.
+- **Next owner actions:** Finish live Feed/Comments/Vote/Admin/Transport tests, add a second backup moderator account before launch, and set Supabase Auth Redirect URLs for password recovery.
 - *(Optional)* Revoke the temporary automation bypass secret created during CLI checks under Vercel → Project Settings → Deployment Protection.
 
 ## 3.3 Session log
@@ -52,4 +53,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), `StudentPulseDes.md` rename (`8984829`), Next.js `16.5.3` (`02cd484`), Steps 1–6 (`b1e05e3`..`46629a2`), RLS fixes (`2587548`), `studentpulse-dev` SQL `0001`–`0007` live (all HTTP 200), Vercel public (`studentpulse-sooty.vercel.app`, `dpl_2tCiDXEyAxpzx8cgRmki4pCijbTm`). Completed pre-pilot Permission Audit & Isolation Check; wrote `0008_audit_fixes.sql` + `verify_step8_audit_fixes.sql`, added `profiles/public-preview.ts` named interface, deleted duplicate root `run_all_0001_to_0006.sql`. | Run `0008_audit_fixes.sql` in `studentpulse-dev`, verify, then decide on desktop responsiveness or Step 8 (Moderator screen) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), `StudentPulseDes.md` rename (`8984829`), Next.js `16.5.3` (`02cd484`), Steps 1–6 (`b1e05e3`..`46629a2`), RLS fixes (`2587548`), `studentpulse-dev` SQL `0001`–`0008` live, Vercel public (`studentpulse-sooty.vercel.app`). Completed pre-pilot audit fixes (`f18430d`) and made the app responsive across mobile, tablet, and desktop (`DesktopSideNav`, `max-w-6xl` shell, 2-col `TransportBoard`, balanced auth/legal pages). | Build Step 8: Moderator screen (modules, admins, temp access, audit log, undo) |

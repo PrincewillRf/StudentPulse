@@ -68,8 +68,11 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 /**
- * Fixed 5-item bottom navigation bar: Feed | Places | Transport | Complaints | Me.
- * Uses a sea green indicator on the active tab and 44px+ tap areas.
+ * Shared responsive navigation for the 5 primary sections:
+ * Feed | Places | Transport | Complaints | Me.
+ * - Mobile (< md): fixed 5-item bottom bar with 44px+ tap areas.
+ * - Tablet / Desktop (md+): sticky left sidebar with brand header.
+ * Uses the sea green active indicator in both layouts.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -77,7 +80,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-[var(--bg)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-[var(--bg)] md:hidden"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {NAV_ITEMS.map((item) => {
@@ -111,5 +114,52 @@ export function BottomNav() {
         })}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * Sticky left sidebar shown on tablet & desktop (md+).
+ * Mirrors the exact 5 primary items in BottomNav with 44px+ click targets.
+ */
+export function DesktopSideNav({ headerSlot }: { headerSlot: React.ReactNode }) {
+  const pathname = usePathname();
+
+  return (
+    <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-[var(--line)] md:bg-[var(--bg)]">
+      {headerSlot}
+      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4">
+        <ul className="space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] transition-colors ${
+                    isActive
+                      ? "bg-[var(--brand-accent-tint)] font-semibold text-[var(--brand-accent-text)]"
+                      : "text-[var(--text-soft)] hover:bg-[var(--surface-info)]/60 hover:text-[var(--text)]"
+                  }`}
+                >
+                  {isActive ? (
+                    <span
+                      className="absolute inset-y-2 left-0 w-[3px] rounded-r-[2px] bg-[var(--brand-accent)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {item.icon}
+                  <span>{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </aside>
   );
 }

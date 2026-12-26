@@ -57,7 +57,7 @@ export function TransportBoard({
           description="Inter-campus routes will appear here once loaded."
         />
       ) : (
-        <ul className="divide-y divide-[var(--line)]">
+        <ul className="grid grid-cols-1 divide-y divide-[var(--line)] md:grid-cols-2 md:gap-3 md:divide-y-0 md:p-4">
           {summaries.map((item) => {
             const fromCampus = CAMPUS_MAP.get(item.route.fromCampusId);
             const toCampus = CAMPUS_MAP.get(item.route.toCampusId);
@@ -66,7 +66,7 @@ export function TransportBoard({
               <li key={item.route.id}>
                 <Link
                   href={`/transport/${item.route.id}`}
-                  className="flex min-h-[68px] items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-info)]/50"
+                  className="flex min-h-[68px] items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-info)]/50 md:h-full md:rounded-[10px] md:border md:border-[var(--line)]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-[15px] font-medium text-[var(--text)]">

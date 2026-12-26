@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: "About" };
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col bg-[var(--bg)]">
+    <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col bg-[var(--bg)]">
       <BrandHeader />
-      <main className="flex-1 space-y-4 px-4 py-6">
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-6 md:py-10">
         <h1 className="text-[18px] font-semibold text-[var(--text)]">
           About {APP_IDENTITY.name}
         </h1>

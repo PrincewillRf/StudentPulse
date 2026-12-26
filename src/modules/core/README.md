@@ -4,7 +4,7 @@
 
 ## What it does
 Shared foundation for StudentPulse:
-- **Step 1:** Supabase browser/server auth clients, email sign-up/login/logout/password reset Server Actions, open-redirect protection, guest vs. student session context, login prompt sheet, bottom navigation (`Feed | Places | Transport | Complaints | Me`), campus tab feed placeholder (`All` default), and reusable loading/empty/error/offline views.
+- **Step 1:** Supabase browser/server auth clients, email sign-up/login/logout/password reset Server Actions, open-redirect protection, guest vs. student session context, login prompt sheet, responsive navigation (bottom bar on phones, sticky left sidebar on tablet/desktop for `Feed | Places | Transport | Complaints | Me`), campus tab feed placeholder (`All` default), and reusable loading/empty/error/offline views.
 - **Step 2:** Database schema & RLS migration (`supabase/migrations/0001_core_structure.sql`), roles (`student`, `admin`, `moderator`), admin scopes with expiry & freeze flag, 12-module registry (`messages` OFF), append-only audit log (before/after state), temporary privilege grant limits (`3/day`, `20/week`, forbidden privileges blocked in DB), once-a-day `last_active_at`, and soft-delete retention helpers (`30d` hidden purge, `14d` admin / `21d` moderator visibility for author-deleted posts).
 
 ## Files in this module
@@ -32,7 +32,7 @@ Shared foundation for StudentPulse:
 All tables, constraints, triggers, and RLS policies use standard **PostgreSQL**. Only `public.core_current_user_id()` and the signup trigger reference Supabase's `auth` schema, so exporting with `pg_dump` and moving to another Postgres provider later is straightforward.
 
 ## Contract
-- **Offers other modules:** `useAuth()` / `requireAuth(actionLabel)`, `AppShell`, `BrandHeader`, `BottomNav`, state views, `sanitizeReturnPath`, Supabase client helpers, `types.ts`, `access.ts`, and `core-service.ts` (campuses, module switches, roles, scopes, `touchLastActive`, temp privilege requests). In SQL: `core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin(campus, module)`, `core_write_audit_log(...)`.
+- **Offers other modules:** `useAuth()` / `requireAuth(actionLabel)`, `AppShell`, `BrandHeader`, `BottomNav`, `DesktopSideNav`, state views, `sanitizeReturnPath`, Supabase client helpers, `types.ts`, `access.ts`, and `core-service.ts` (campuses, module switches, roles, scopes, `touchLastActive`, temp privilege requests). In SQL: `core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin(campus, module)`, `core_write_audit_log(...)`.
 - **Needs from core / other modules:** Supabase Auth (`.env.local` dev keys) and Postgres RLS.
 - **Tables owned:** `core_campuses`, `core_roles`, `core_admin_scopes`, `core_modules`, `core_temp_grants`, `core_audit_log`.
 
