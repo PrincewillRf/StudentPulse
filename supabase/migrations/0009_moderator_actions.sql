@@ -83,7 +83,7 @@ RETURNS TABLE (
   user_id uuid,
   email text,
   display_name text,
-  current_role text
+  user_role text
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -117,7 +117,7 @@ BEGIN
     u.id AS user_id,
     u.email::text AS email,
     COALESCE(p.display_name, 'Student') AS display_name,
-    COALESCE(r.role, 'student') AS current_role
+    COALESCE(r.role, 'student') AS user_role
   FROM auth.users u
   LEFT JOIN public.profiles_profiles p ON p.user_id = u.id
   LEFT JOIN public.core_roles r ON r.user_id = u.id

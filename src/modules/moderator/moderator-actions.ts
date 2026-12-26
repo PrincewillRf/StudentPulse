@@ -86,7 +86,7 @@ export async function lookupUserByEmailAction(email: string): Promise<
       userId: String(row.user_id),
       email: String(row.email),
       displayName: String(row.display_name ?? "Student"),
-      currentRole: String(row.current_role ?? "student"),
+      currentRole: String(row.user_role ?? "student"),
     },
   };
 }
