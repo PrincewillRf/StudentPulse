@@ -19,8 +19,8 @@
 | Audit | Pre-pilot Permission Audit & Isolation Check | Done | Read-only audit completed; `0008_audit_fixes.sql` applied & verified by owner on `studentpulse-dev`; `public-preview.ts` cleanup & duplicate root SQL removed (`f18430d`). |
 | Layout | Responsive tablet & desktop layout | Done | Sticky left sidebar (`DesktopSideNav`) on `md+`, fixed `BottomNav` kept on mobile (`< md`), wider `max-w-6xl` app frame, 2-column `TransportBoard` grid on `md+`, balanced centered layouts on auth/legal pages. |
 | Pilot | One campus, about 20 students | Not started | Next after Step 7 SQL + Permission Audit + Isolation Check |
-| 8 | Moderator screen: modules, admins, temporary access, audit log, undo | In progress | Built `/moderator`, `ModeratorScreen`, `0009_moderator_actions.sql`, `verify_step8_moderator.sql`, `step8.test.ts`, and `moderatorEntrySlot` on `/me`. Pending: owner runs `0009_moderator_actions.sql` in `studentpulse-dev` + verifies. |
-| 9 | Places and reviews | Not started | |
+| 8 | Moderator screen: modules, admins, temporary access, audit log, undo | In progress | Built `/moderator`, `ModeratorScreen`, `0009_moderator_actions.sql` (fixed reserved keyword `current_role` → `user_role`, `c5a3add`), `verify_step8_moderator.sql`, `step8.test.ts`, Vercel deployed (`dpl_9zfJFUFiePMdip6s1Yqj3Ci2D3sf`). Pending: live test of all 5 tabs. |
+| 9 | Places and reviews | In progress | Built `/places`, `/places/new`, `/places/[id]`, `0010_places.sql`, `verify_step9_places.sql`, `step9.test.ts` (photos visible to guests, duplicate suggestions, `may be outdated`, 3-review threshold, no self-review). Pending: owner runs `0010_places.sql` in `studentpulse-dev` and verifies. |
 | 10 | Complaints with optional anonymity | Not started | |
 | 11 | Follow, "For you", notifications | Not started | |
 
@@ -53,4 +53,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Built Step 8 Moderator screen (`/moderator`, `0009_moderator_actions.sql`, `verify_step8_moderator.sql`, `moderatorEntrySlot` on `/me`, `step8.test.ts`). Includes module switches/settings, admin scoping, freeze, rollback preview+execute, temp-grant review, paged audit log (15/page + undo), logged private lookup, and 30-day purge. | Run `0009_moderator_actions.sql` in `studentpulse-dev`, verify live, then continue to Pilot / Step 9 (Places) |
+| 26–27 Dec 2026 | Antigravity (Gemini) | Built Step 8 Moderator screen (`8d8864e`), fixed `current_role` reserved keyword (`c5a3add`), redeployed Vercel (`dpl_9zfJFUFiePMdip6s1Yqj3Ci2D3sf`), cleared safe caches (`1.55 GB` free on `C:`), and built Step 9 Places & reviews (`0010_places.sql`, `/places`, `/places/new`, `/places/[id]`, `step9.test.ts`). | Run `0010_places.sql` in `studentpulse-dev`, verify live, then continue to Step 10 (Complaints) |
