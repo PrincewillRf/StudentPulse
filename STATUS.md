@@ -7,7 +7,7 @@
 | Step | What it delivers | Status | Notes |
 | --- | --- | --- | --- |
 | Plan | Technical plan written (Section 7) | Done | Confirmed items recorded below |
-| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress | Next.js 16.5.3 (0 vulns), PWA, CI, 12 modules, `StudentPulseDes.md`, `unvibe.md` done and pushed to GitHub (`origin/main`). Owner to add `.env.local` (dev Supabase). |
+| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress | Next.js 16.5.3 (0 vulns), PWA, CI, 12 modules, `StudentPulseDes.md`, `unvibe.md`, Vercel live (`studentpulse-sooty.vercel.app`), Supabase linked on Vercel + `.env.local` (`itsaklrnwybsyjfkdfja.supabase.co`). Pending: run SQL `0001`–`0006`, turn off Vercel SSO protection for friend testing. |
 | 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | In progress | Auth screens/actions, guest login prompt, open-redirect guard, `/terms`, `/privacy`, `/about`, bottom nav, campus tabs, states built & browser-verified. Live email auth pending `.env.local`. |
 | 2 | Core structure: roles, module list, audit log, soft-delete rule | In progress | Portable PostgreSQL migration (`0001_core_structure.sql`), RLS, append-only audit log, scopes, temp-grant limits, soft-delete (14d/21d/30d), TS helpers, tests pass. Owner to run SQL in dev Supabase. |
 | 3 | Profiles: home campus, faculty/department records, level, optional matric | In progress | Migration `0002_profiles.sql` + RLS + logged mod private view, fuzzy matcher (`comp sci` → `Computer Science`), `ProfileScreen`, `HomeCampusPrompt`, `"My campus"` feed tab bridge, preview mode, tests pass. Owner to run SQL in dev Supabase. |
@@ -40,11 +40,15 @@
 - Pilot campus selection.
 - Legal review of Terms of Use & Privacy Policy (NDPA 2023).
 - Permission for EBSU crest/motto (placeholder emblem stays until granted).
-- Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt), run migrations `0001`–`0006` on **dev**, and paste **dev** keys into `.env.local`.
+- **Supabase project linked (`itsaklrnwybsyjfkdfja.supabase.co`)** to Vercel Production and pulled cleanly into local `.env.local` (public URL + anon/publishable keys only; no secrets in Git). Tables currently return `404`, meaning SQL migrations `0001`–`0006` still need to be run in the SQL Editor (see `supabase/run_all_0001_to_0006.sql`).
+- Confirm whether the linked Supabase project is `studentpulse-dev` (keep `studentpulse-live` untouched until launch).
+- Turn off Vercel Deployment Protection (Vercel Authentication) so friends can open `https://studentpulse-sooty.vercel.app` without logging in to Vercel.
+- Run `supabase/run_all_0001_to_0006.sql` in the **dev** Supabase SQL Editor, then redeploy Vercel so Production picks up the Supabase environment variables.
+- Create/keep a separate `studentpulse-live` project untouched until launch.
 
 ## 3.3 Session log
 
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`9fca5d7`), Step 5b Confirm & Dispute (`59509fa`), Step 6 Minimal admin (`0006_admin_actions.sql`, `/admin`). | Add dev Supabase `.env.local`, run SQL `0001`–`0006`, then Step 7 (Transport) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), `StudentPulseDes.md` rename (`8984829`), Next.js `16.5.3` (`02cd484`), Steps 1–6 (`b1e05e3`..`46629a2`), deployed to Vercel (`studentpulse-sooty.vercel.app`), verified Vercel ↔ Supabase integration (`itsaklrnwybsyjfkdfja.supabase.co`), cleaned `.env.local`, generated combined `supabase/run_all_0001_to_0006.sql`. Confirmed tables are `404` (SQL not run yet). | Run `run_all_0001_to_0006.sql` in Supabase SQL Editor, disable Vercel auth for friends, redeploy Vercel, then Step 7 (Transport) |
