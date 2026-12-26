@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { use, useMemo, useState } from "react";
+import { io } from "next/cache";
 import { useAuth } from "@/modules/core/auth-context";
 import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import { deleteOwnPostAction, editOwnPostAction } from "../feed-actions";
@@ -33,6 +34,7 @@ export function PostDetailView({
   homeCampusId?: string | null;
   commentsSlot?: React.ReactNode;
 }) {
+  use(io());
   const router = useRouter();
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
   const isPreview = !isSupabaseReady;

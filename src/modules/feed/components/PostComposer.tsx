@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { use, useMemo, useState } from "react";
+import { io } from "next/cache";
 import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import {
@@ -45,6 +46,7 @@ export function PostComposer({
   initialFaculties: FacultyRecord[];
   initialDepartments: DepartmentRecord[];
 }) {
+  use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
   const isPreview = !isSupabaseReady;
 

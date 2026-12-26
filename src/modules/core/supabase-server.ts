@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { getSupabasePublicEnv } from "./config";
 
@@ -11,6 +12,9 @@ export async function createSupabaseServerClient() {
   const env = getSupabasePublicEnv();
   if (!env) return null;
 
+  // Mark request-time IO so Next.js 16 Cache Components never flags Date.now()
+  // inside Supabase Auth's JWT/cookie handling during prerender.
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient(env.url, env.anonKey, {

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { use, useMemo, useState, useSyncExternalStore } from "react";
+import { io } from "next/cache";
 import { CAMPUSES, DEFAULT_FEED_TAB, isSupabaseConfigured } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
@@ -52,6 +53,7 @@ export function FeedScreen({
   faculties: FacultyRecord[];
   departments: DepartmentRecord[];
 }) {
+  use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
   const [activeTab, setActiveTab] = useState<string>(DEFAULT_FEED_TAB);
   const [filterOpen, setFilterOpen] = useState(false);
