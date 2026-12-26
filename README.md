@@ -5,9 +5,9 @@ Unofficial student app for Ebonyi State University (EBSU).
 
 ## Documentation
 
-- [CLAUDE.md](CLAUDE.md) — full product brief and engineering rules (source of truth).
+- [StudentPulseDes.md](StudentPulseDes.md) — full product brief and engineering rules (source of truth).
 - [PROJECT_HANDOFF.docx](PROJECT_HANDOFF.docx) — live status log, prompts, pre-pilot checklist, and technical plan.
-- [unvibe.md](unvibe.md) — secondary UI/design reference (`CLAUDE.md` wins wherever they conflict).
+- [unvibe.md](unvibe.md) — secondary UI/design reference (`StudentPulseDes.md` wins wherever they conflict).
 
 ## Tech stack
 

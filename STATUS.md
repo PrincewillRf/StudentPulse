@@ -24,7 +24,7 @@
 
 ## Confirmed decisions (26 Dec 2026)
 
-- `unvibe.md` committed as a secondary design reference behind `CLAUDE.md` (`CLAUDE.md` wins on conflicts).
+- `unvibe.md` committed as a secondary design reference behind `StudentPulseDes.md` (`StudentPulseDes.md` wins on conflicts).
 - `studentpulse-scaffold/` kept as a backup outside the repo for now.
 - **Places photos stay visible to guests:** Yes.
 - **Retention before moderator purge:** 30 days for hidden/removed content.

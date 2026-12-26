@@ -1,5 +1,5 @@
 ﻿4. The brief
-This is the full specification. Save the text of this section as CLAUDE.md in the project folder so Claude Code reads it at the start of every session.
+This is the full specification. Save the text of this section as StudentPulseDes.md in the project folder so AI coding assistants read it at the start of every session.
 Part 1. Overview, roles and global rules
 Campuses and names
 Campuses: Permsite, Ishieke, Presco, CAS.
@@ -123,4 +123,4 @@ Icons: one outline family with one stroke weight.
 Header: emblem placeholder, the serif wordmark “StudentPulse”, and the motto “Excellence Through Hardwork” in small text underneath. The tagline “Updates • Places • Fares • Voice” appears on the sign-in and About screens, and the About screen says “Unofficial student app”.
 Navigation: text tabs for campuses with a green underline on the active one; bottom bar with a green mark on the active item.
 Sunlight and low-end phones: strong contrast, 44px tap areas, state conveyed by words as well as colour.
-Secondary design reference: unvibe.md is committed alongside this repo as a secondary UI checklist; whenever unvibe.md and CLAUDE.md disagree, CLAUDE.md wins.
+Secondary design reference: unvibe.md is committed alongside this repo as a secondary UI checklist; whenever unvibe.md and StudentPulseDes.md disagree, StudentPulseDes.md wins.
