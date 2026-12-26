@@ -1,0 +1,251 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { isValidCampusId, validateNewNameRecord, validateProfileInput } from "./validation";
+import type { DepartmentRecord, FacultyRecord } from "./types";
+
+export interface ProfileActionResult {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: Record<string, string>;
+}
+
+export async function saveProfileAction(input: {
+  displayName: string;
+  homeCampusId: string | null;
+  facultyId: string | null;
+  departmentId: string | null;
+  level: string | null;
+  matricNumber: string | null;
+}): Promise<ProfileActionResult> {
+  const check = validateProfileInput({
+    displayName: input.displayName,
+    homeCampusId: input.homeCampusId,
+    level: input.level,
+    matricNumber: input.matricNumber,
+  });
+
+  if (!check.ok) {
+    return {
+      status: "error",
+      message: "Check the highlighted fields and try again.",
+      fieldErrors: check.fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { status: "error", message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { status: "error", message: "Log in required." };
+  }
+
+  const { error } = await supabase.from("profiles_profiles").upsert(
+    {
+      user_id: userData.user.id,
+      display_name: check.displayName,
+      home_campus_id: check.homeCampusId,
+      faculty_id: input.facultyId || null,
+      department_id: input.departmentId || null,
+      level: check.level,
+      matric_number: check.matricNumber,
+      home_campus_prompt_dismissed: true,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" }
+  );
+
+  if (error) {
+    return {
+      status: "error",
+      message: "Could not save your profile right now. Try again.",
+    };
+  }
+
+  revalidatePath("/me");
+  revalidatePath("/");
+  return { status: "success", message: "Profile saved." };
+}
+
+export async function setHomeCampusPromptAction(
+  campusId: string | null,
+  dismissOnly: boolean
+): Promise<ProfileActionResult> {
+  if (!dismissOnly && !isValidCampusId(campusId)) {
+    return { status: "error", message: "Choose a campus first." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { status: "error", message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { status: "error", message: "Log in required." };
+  }
+
+  const payload = dismissOnly
+    ? { home_campus_prompt_dismissed: true, updated_at: new Date().toISOString() }
+    : {
+        home_campus_id: campusId,
+        home_campus_prompt_dismissed: true,
+        updated_at: new Date().toISOString(),
+      };
+
+  const { error } = await supabase
+    .from("profiles_profiles")
+    .update(payload)
+    .eq("user_id", userData.user.id);
+
+  if (error) {
+    return { status: "error", message: "Could not update home campus." };
+  }
+
+  revalidatePath("/me");
+  revalidatePath("/");
+  return { status: "success" };
+}
+
+export async function createFacultyRecordAction(input: {
+  campusId: string;
+  name: string;
+}): Promise<{ ok: true; record: FacultyRecord } | { ok: false; message: string }> {
+  if (!isValidCampusId(input.campusId)) {
+    return { ok: false, message: "Pick your home campus before adding a faculty." };
+  }
+  const check = validateNewNameRecord(input.name);
+  if (!check.ok) {
+    return { ok: false, message: check.error };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { ok: false, message: "Log in required." };
+  }
+
+  const { data, error } = await supabase
+    .from("profiles_faculties")
+    .insert({
+      campus_id: input.campusId,
+      name: check.name,
+      normalized_name: check.normalizedName,
+      review_status: "unreviewed",
+      created_by: userData.user.id,
+    })
+    .select("id, campus_id, name, normalized_name, review_status")
+    .single();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      message: "That faculty may already exist on this campus. Pick it from suggestions.",
+    };
+  }
+
+  return {
+    ok: true,
+    record: {
+      id: data.id,
+      campusId: data.campus_id,
+      name: data.name,
+      normalizedName: data.normalized_name,
+      reviewStatus: data.review_status,
+    },
+  };
+}
+
+export async function createDepartmentRecordAction(input: {
+  campusId: string;
+  facultyId: string | null;
+  name: string;
+}): Promise<{ ok: true; record: DepartmentRecord } | { ok: false; message: string }> {
+  if (!isValidCampusId(input.campusId)) {
+    return { ok: false, message: "Pick your home campus before adding a department." };
+  }
+  const check = validateNewNameRecord(input.name);
+  if (!check.ok) {
+    return { ok: false, message: check.error };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { ok: false, message: "Log in required." };
+  }
+
+  const { data, error } = await supabase
+    .from("profiles_departments")
+    .insert({
+      campus_id: input.campusId,
+      faculty_id: input.facultyId || null,
+      name: check.name,
+      normalized_name: check.normalizedName,
+      review_status: "unreviewed",
+      created_by: userData.user.id,
+    })
+    .select("id, campus_id, faculty_id, name, normalized_name, review_status")
+    .single();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      message: "That department may already exist on this campus. Pick it from suggestions.",
+    };
+  }
+
+  return {
+    ok: true,
+    record: {
+      id: data.id,
+      campusId: data.campus_id,
+      facultyId: data.faculty_id,
+      name: data.name,
+      normalizedName: data.normalized_name,
+      reviewStatus: data.review_status,
+    },
+  };
+}
+
+/**
+ * Deletes/anonymises the caller's own profile (subject to NDPA 2023 legal review).
+ * Removes profile details, clears saved items, signs out the session.
+ * Note: deleting the auth.users email row also requires a server-side admin
+ * auth call when SUPABASE_SERVICE_ROLE_KEY is configured in production.
+ */
+export async function deleteOwnAccountAction(): Promise<ProfileActionResult> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { status: "error", message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { status: "error", message: "Log in required." };
+  }
+
+  const { error } = await supabase.rpc("profiles_anonymize_own_account");
+  if (error) {
+    return {
+      status: "error",
+      message: "Could not delete your account right now. Try again.",
+    };
+  }
+
+  await supabase.auth.signOut();
+  redirect("/");
+}

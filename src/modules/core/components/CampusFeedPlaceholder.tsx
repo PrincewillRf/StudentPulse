@@ -67,16 +67,30 @@ const FEED_TABS = [
  * Step 1 Feed placeholder with campus tabs (All, Permsite, Ishieke, Presco, CAS).
  * Always opens on "All" and never remembers the last selected tab.
  */
-export function CampusFeedPlaceholder() {
+export function CampusFeedPlaceholder({
+  homeCampusId = null,
+}: {
+  homeCampusId?: string | null;
+}) {
   const { user, requireAuth } = useAuth();
   // Always initialize to "all" per StudentPulseDes.md Part 2.
   const [activeTab, setActiveTab] = useState<string>(DEFAULT_FEED_TAB);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const feedTabs = homeCampusId
+    ? [
+        { id: "all", label: "All" },
+        { id: "my-campus", label: "My campus" },
+        ...CAMPUSES.map((c) => ({ id: c.id, label: c.label })),
+      ]
+    : FEED_TABS;
+
   const visibleCards =
     activeTab === "all"
       ? SAMPLE_CARDS
-      : SAMPLE_CARDS.filter((card) => card.campusId === activeTab);
+      : activeTab === "my-campus"
+        ? SAMPLE_CARDS.filter((card) => card.campusId === homeCampusId)
+        : SAMPLE_CARDS.filter((card) => card.campusId === activeTab);
 
   const handleInteraction = (actionLabel: string) => {
     setFeedback(null);
@@ -97,7 +111,7 @@ export function CampusFeedPlaceholder() {
         aria-label="Filter feed by campus"
         className="flex overflow-x-auto border-b border-[var(--line)] px-2"
       >
-        {FEED_TABS.map((tab) => {
+        {feedTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button

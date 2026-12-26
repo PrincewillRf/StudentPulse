@@ -1,13 +1,23 @@
+import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
-import { CampusFeedPlaceholder } from "@/modules/core/components/CampusFeedPlaceholder";
+import { LoadingState } from "@/modules/core/components/StateViews";
+import { fetchMyHomeCampusId } from "@/modules/profiles/profiles-service";
+import { FeedWithHomeCampus } from "@/modules/profiles/components/FeedWithHomeCampus";
 
 /**
  * Feed home screen. Always opens on "All" campus tab.
  */
+async function FeedContent() {
+  const homeCampusId = await fetchMyHomeCampusId();
+  return <FeedWithHomeCampus serverHomeCampusId={homeCampusId} />;
+}
+
 export default function FeedPage() {
   return (
     <AppShell>
-      <CampusFeedPlaceholder />
+      <Suspense fallback={<LoadingState label="Loading feed..." />}>
+        <FeedContent />
+      </Suspense>
     </AppShell>
   );
 }

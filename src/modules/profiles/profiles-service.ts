@@ -1,0 +1,133 @@
+import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import type {
+  DepartmentRecord,
+  FacultyRecord,
+  PublicProfileSummary,
+  StudyLevel,
+  UserProfile,
+} from "./types";
+
+/**
+ * Parameterized server-side data-access helpers for the profiles module.
+ * All queries go through the Supabase query builder or parameterized RPCs.
+ * Returns null / [] cleanly when .env.local is not configured yet.
+ */
+
+export async function fetchMyProfile(): Promise<UserProfile | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return null;
+
+  const { data, error } = await supabase
+    .from("profiles_profiles")
+    .select(
+      "user_id, display_name, home_campus_id, faculty_id, department_id, level, matric_number, home_campus_prompt_dismissed, is_deleted, last_active_at"
+    )
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  return {
+    userId: data.user_id,
+    displayName: data.display_name,
+    homeCampusId: data.home_campus_id,
+    facultyId: data.faculty_id,
+    departmentId: data.department_id,
+    level: (data.level as StudyLevel | null) ?? null,
+    matricNumber: data.matric_number,
+    homeCampusPromptDismissed: data.home_campus_prompt_dismissed,
+    isDeleted: data.is_deleted,
+    lastActiveAt: data.last_active_at,
+  };
+}
+
+export async function fetchMyHomeCampusId(): Promise<string | null> {
+  const profile = await fetchMyProfile();
+  if (!profile || profile.isDeleted) return null;
+  return profile.homeCampusId;
+}
+
+export async function fetchPublicDisplayNames(
+  userIds: string[]
+): Promise<PublicProfileSummary[]> {
+  if (userIds.length === 0) return [];
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("profiles_public_directory")
+    .select("user_id, display_name, has_ebsu_badge, home_campus_id, level")
+    .in("user_id", userIds);
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    userId: row.user_id,
+    displayName: row.display_name,
+    hasEbsuBadge: Boolean(row.has_ebsu_badge),
+    homeCampusId: row.home_campus_id,
+    level: (row.level as StudyLevel | null) ?? null,
+  }));
+}
+
+export async function fetchActiveFaculties(
+  campusId?: string | null
+): Promise<FacultyRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  let query = supabase
+    .from("profiles_faculties")
+    .select("id, campus_id, name, normalized_name, review_status")
+    .is("removed_at", null)
+    .is("merged_into_id", null)
+    .order("name", { ascending: true });
+
+  if (campusId) {
+    query = query.eq("campus_id", campusId);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    campusId: row.campus_id,
+    name: row.name,
+    normalizedName: row.normalized_name,
+    reviewStatus: row.review_status,
+  }));
+}
+
+export async function fetchActiveDepartments(
+  campusId?: string | null
+): Promise<DepartmentRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  let query = supabase
+    .from("profiles_departments")
+    .select("id, campus_id, faculty_id, name, normalized_name, review_status")
+    .is("removed_at", null)
+    .is("merged_into_id", null)
+    .order("name", { ascending: true });
+
+  if (campusId) {
+    query = query.eq("campus_id", campusId);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    campusId: row.campus_id,
+    facultyId: row.faculty_id,
+    name: row.name,
+    normalizedName: row.normalized_name,
+    reviewStatus: row.review_status,
+  }));
+}
