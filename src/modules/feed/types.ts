@@ -59,6 +59,33 @@ export interface FeedPost {
   removalSource: "author_delete" | "admin_hide" | "moderator_hide" | null;
   createdAt: string;
   updatedAt: string;
+
+  /** Confirm / Dispute signal (Notice posts only). */
+  confirmCount?: number;
+  disputeCount?: number;
+  myVote?: NoticeVoteChoice | null;
+}
+
+export type NoticeVoteChoice = "confirm" | "dispute";
+
+export interface NoticeVoteSummary {
+  confirmCount: number;
+  disputeCount: number;
+  totalVotes: number;
+  isDisputed: boolean;
+  myVote: NoticeVoteChoice | null;
+}
+
+export interface DisputedNoticeItem {
+  postId: string;
+  body: string;
+  whereCampusId: string | null;
+  isAllCampuses: boolean;
+  audienceCampuses: string[];
+  confirmCount: number;
+  disputeCount: number;
+  totalVotes: number;
+  createdAt: string;
 }
 
 export interface CreatePostInput {

@@ -15,6 +15,7 @@ import {
 } from "../feed-utils";
 import { loadPreviewPosts, savePreviewPosts } from "../preview-store";
 import { MAX_POST_BODY_LENGTH, type FeedPost } from "../types";
+import { NoticeVoteBar } from "./NoticeVoteBar";
 
 /**
  * Full post detail screen.
@@ -24,10 +25,12 @@ import { MAX_POST_BODY_LENGTH, type FeedPost } from "../types";
 export function PostDetailView({
   postId,
   serverPost,
+  homeCampusId = null,
   commentsSlot,
 }: {
   postId: string;
   serverPost: FeedPost | null;
+  homeCampusId?: string | null;
   commentsSlot?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -45,6 +48,7 @@ export function PostDetailView({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
 
   if (!post) {
@@ -179,7 +183,55 @@ export function PostDetailView({
             </span>
             <span>by {post.authorName}</span>
           </div>
-          <span>{formatPostAge(post.createdAt)}</span>
+          <div className="flex items-center gap-1">
+            <span className="shrink-0">{formatPostAge(post.createdAt)}</span>
+            {!isAuthor ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="More options"
+                  aria-expanded={moreMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setMoreMenuOpen((prev) => !prev)}
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-[var(--text-soft)] hover:bg-[var(--surface-info)] hover:text-[var(--text)]"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="5" cy="12" r="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="19" cy="12" r="2" />
+                  </svg>
+                </button>
+                {moreMenuOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-20 mt-1 w-40 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] py-1"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        if (!isPreview && !user) {
+                          openLoginPrompt("report");
+                          return;
+                        }
+                        setReportOpen(true);
+                      }}
+                      className="flex min-h-[44px] w-full cursor-pointer items-center px-3 text-left text-[15px] text-[var(--status-urgent)] hover:bg-[var(--surface-info)]"
+                    >
+                      Report post
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {narrowed ? (
@@ -262,45 +314,38 @@ export function PostDetailView({
         ) : null}
 
         {post.type === "notice" ? (
-          <p className="text-[12px] text-[var(--text-soft)]">
-            Unverified · confirm with your department
-          </p>
+          <div className="pt-1">
+            <NoticeVoteBar
+              postId={post.id}
+              authorId={post.authorId}
+              isAllCampuses={post.isAllCampuses}
+              audienceCampuses={post.audienceCampuses}
+              homeCampusId={homeCampusId}
+              initialConfirmCount={post.confirmCount ?? 0}
+              initialDisputeCount={post.disputeCount ?? 0}
+              initialMyVote={post.myVote ?? null}
+            />
+          </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-2 pt-2">
-          {isAuthor && !isEditing ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
-              >
-                Edit post
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
-              >
-                Delete post
-              </button>
-            </>
-          ) : !isAuthor ? (
+        {isAuthor && !isEditing ? (
+          <div className="flex flex-wrap gap-2 pt-2">
             <button
               type="button"
-              onClick={() => {
-                if (!isPreview && !user) {
-                  openLoginPrompt("report");
-                  return;
-                }
-                setReportOpen(true);
-              }}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text-soft)] hover:text-[var(--status-urgent)]"
+              onClick={() => setIsEditing(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
             >
-              Report post
+              Edit post
             </button>
-          ) : null}
-        </div>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
+            >
+              Delete post
+            </button>
+          </div>
+        ) : null}
       </article>
 
       {commentsSlot ?? (

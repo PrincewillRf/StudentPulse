@@ -1,10 +1,11 @@
 # Module: `feed`
 
-> **Status:** Step 4 (Feed) built. Run `supabase/migrations/0003_feed.sql` in your **dev** Supabase SQL Editor after Steps 2 and 3. Confirm/Dispute voting arrives in Step 5b.
+> **Status:** Step 4 (Feed) and Step 5b (Confirm and Dispute) built. Run `0003_feed.sql` and `0005_feed_votes.sql` in your **dev** Supabase SQL Editor after Steps 2 and 3.
 
 ## What it does
 - Compact flat post cards (small campus dot + plain-text name, post type with `Notice` in red `#B4261E`, post age with no auto-expire, optional one-line narrowed audience, **no filled pills**).
-- Notice disclaimer: `"Unverified · confirm with your department"`.
+- Notice disclaimer & Confirm/Dispute voting (Step 5b): quiet outline buttons (`Confirm` / `Dispute`, ≥44px tall) with instant optimistic updates and rollback on server refusal. Turns amber `"Disputed · check with your department"` immediately when **≥5 total votes, ≥3 disputes, and disputes ≥ confirms**. Requires login and a home campus in the post's audience (or `"Set your home campus to vote"` link); poster cannot vote on their own post.
+- Report sits inside the post's **More** (`⋯`) menu on the detail screen so the action row stays light.
 - One-line `"Today"` bar: notices count, events count, fare range placeholder (`Fares: Step 7`).
 - Campus tabs: `All` (always default, never remembers last tab), `My campus` (when home campus set), `For you` (placeholder until Step 11), `Permsite`, `Ishieke`, `Presco`, `CAS`, plus a filter icon for faculty/department/search filtering.
 - Recent-post shuffling across all campuses within a 48h window.
@@ -19,19 +20,21 @@
 - `feed-service.ts` — parameterized server-side reads from `feed_public_posts` + `feed_post_audiences`.
 - `feed-actions.ts` — Server Actions for creating, editing, and soft-deleting own posts.
 - `preview-store.ts` — browser-only sample posts used solely when `.env.local` is absent.
-- `components/` — `PostCard`, `FeedScreen`, `PostComposer`, `PostDetailView`.
-- `step4.test.ts` — Vitest unit tests.
+- `votes-utils.ts` — pure Confirm/Dispute threshold, eligibility, and optimistic update helpers.
+- `preview-votes-store.ts` — browser-only sample Notice votes used solely when `.env.local` is absent.
+- `components/` — `PostCard`, `FeedScreen`, `PostComposer`, `PostDetailView`, `NoticeVoteBar`.
+- `step4.test.ts` / `step5b.test.ts` — Vitest unit tests.
 
 ## Data it owns
 - `feed_posts`
 - `feed_post_audiences`
-- Safe view: `feed_public_posts` (masks `lost_contact` for guests).
-- Planned for Step 5b: `feed_votes` (Confirm and Dispute on Notice posts).
+- `feed_votes` (unique per `post_id` + `user_id`; individual votes private)
+- Safe views: `feed_public_posts` (masks `lost_contact` for guests), `feed_notice_vote_counts` (aggregate counts + `is_disputed`).
 
 ## Contract
-- **Offers other modules:** `fetchFeedPosts()`, `fetchFeedPostById()`, `FeedScreen`, `PostCard`, `PostComposer`, `PostDetailView`. In SQL: `feed_public_posts`, `feed_create_post(...)`, `feed_delete_own_post(...)`.
+- **Offers other modules:** `fetchFeedPosts()`, `fetchFeedPostById()`, `fetchDisputedNotices()` (for Step 6 Admin queue, separate from abuse reports), `FeedScreen`, `PostCard`, `PostComposer`, `PostDetailView`, `NoticeVoteBar`. In SQL: `feed_public_posts`, `feed_notice_vote_counts`, `feed_create_post(...)`, `feed_delete_own_post(...)`, `feed_cast_notice_vote(...)`, `feed_list_disputed_notices()`.
 - **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_campuses`, `useAuth()`), `profiles` (`fetchPublicDisplayNames()`, `fetchMyHomeCampusId()`, `fetchActiveFaculties()`, `fetchActiveDepartments()`).
-- **Tables owned:** `feed_posts`, `feed_post_audiences`.
+- **Tables owned:** `feed_posts`, `feed_post_audiences`, `feed_votes`.
 
 *(Changing this contract requires the owner's explicit approval.)*
 

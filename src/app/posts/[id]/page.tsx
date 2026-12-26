@@ -4,6 +4,7 @@ import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
 import { fetchFeedPostById } from "@/modules/feed/feed-service";
 import { PostDetailView } from "@/modules/feed/components/PostDetailView";
+import { fetchMyHomeCampusId } from "@/modules/profiles/profiles-service";
 import { fetchCommentsForPost } from "@/modules/comments/comments-service";
 import { CommentsSection } from "@/modules/comments/components/CommentsSection";
 
@@ -15,15 +16,17 @@ async function PostDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [post, comments] = await Promise.all([
+  const [post, comments, homeCampusId] = await Promise.all([
     fetchFeedPostById(id),
     fetchCommentsForPost(id),
+    fetchMyHomeCampusId(),
   ]);
 
   return (
     <PostDetailView
       postId={id}
       serverPost={post}
+      homeCampusId={homeCampusId}
       commentsSlot={
         <CommentsSection
           postId={id}

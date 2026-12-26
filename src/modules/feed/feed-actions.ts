@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { validateCreatePostInput } from "./validation";
-import type { CreatePostInput } from "./types";
+import type { CreatePostInput, NoticeVoteChoice, NoticeVoteSummary } from "./types";
 
 export async function createPostAction(
   input: CreatePostInput
@@ -123,4 +123,63 @@ export async function deleteOwnPostAction(
 
   revalidatePath("/");
   return { ok: true };
+}
+
+/**
+ * Casts or changes a Confirm / Dispute vote on a Notice post via
+ * the parameterized feed_cast_notice_vote RPC.
+ */
+export async function voteNoticeAction(input: {
+  postId: string;
+  vote: NoticeVoteChoice;
+}): Promise<
+  | { ok: true; summary: NoticeVoteSummary }
+  | { ok: false; message: string }
+> {
+  if (input.vote !== "confirm" && input.vote !== "dispute") {
+    return { ok: false, message: "Invalid vote choice." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { ok: false, message: "Log in required to vote." };
+  }
+
+  const { data, error } = await supabase.rpc("feed_cast_notice_vote", {
+    p_post_id: input.postId,
+    p_vote: input.vote,
+  });
+
+  if (error || !data) {
+    return {
+      ok: false,
+      message: error?.message || "Could not record your vote. Please try again.",
+    };
+  }
+
+  const parsed = data as {
+    confirm_count?: number;
+    dispute_count?: number;
+    total_votes?: number;
+    is_disputed?: boolean;
+    my_vote?: NoticeVoteChoice;
+  };
+
+  revalidatePath("/");
+  revalidatePath(`/posts/${input.postId}`);
+  return {
+    ok: true,
+    summary: {
+      confirmCount: Number(parsed.confirm_count ?? 0),
+      disputeCount: Number(parsed.dispute_count ?? 0),
+      totalVotes: Number(parsed.total_votes ?? 0),
+      isDisputed: Boolean(parsed.is_disputed),
+      myVote: parsed.my_vote ?? input.vote,
+    },
+  };
 }

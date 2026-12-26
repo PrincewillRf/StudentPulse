@@ -13,8 +13,8 @@
 | 3 | Profiles: home campus, faculty/department records, level, optional matric | In progress | Migration `0002_profiles.sql` + RLS + logged mod private view, fuzzy matcher (`comp sci` → `Computer Science`), `ProfileScreen`, `HomeCampusPrompt`, `"My campus"` feed tab bridge, preview mode, tests pass. Owner to run SQL in dev Supabase. |
 | 4 | Feed: lean post form, audience row, filters, cards | In progress | Migration `0003_feed.sql` + RLS (14d admin / 21d mod author-deleted visibility, guest Lost contact masking), compact cards, Today bar, campus tabs, faculty/dept filter, PostComposer (`Where` vs `For:`, preview, Posted screen), edit/delete own post, preview mode, tests pass. Owner to run SQL in dev Supabase. |
 | 5 | Comments: nested, hide, reports | In progress | `0004_comments_reports.sql` (RLS, poster hide-only, author delete, 3-report auto-hide), `comments` + `reports` modules, `Continue thread` route, `show hidden (n)`, `ReportDialog`, 32/32 tests pass. Owner to run SQL in dev Supabase. |
-| 5b | Confirm and Dispute on Notice posts | Not started | Next build step |
-| 6 | Minimal admin: reports queue, hide/restore, name merging | Not started | |
+| 5b | Confirm and Dispute on Notice posts | In progress | `0005_feed_votes.sql` (`feed_votes`, aggregate view, `feed_cast_notice_vote` & `feed_list_disputed_notices` RPCs), `NoticeVoteBar` (optimistic + rollback, amber Disputed state), Report moved to More (`⋯`) menu, unit tests. Owner to run SQL in dev Supabase. |
+| 6 | Minimal admin: reports queue, hide/restore, name merging | Not started | Next build step |
 | 7 | Transport: fare board, vote poll, fare complaints | Not started | |
 | Pilot | One campus, about 20 students | Not started | |
 | 8 | Moderator screen: modules, admins, temporary access, audit log, undo | Not started | |
@@ -40,11 +40,11 @@
 - Pilot campus selection.
 - Legal review of Terms of Use & Privacy Policy (NDPA 2023).
 - Permission for EBSU crest/motto (placeholder emblem stays until granted).
-- Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt), run migrations `0001`–`0004` on **dev**, and paste **dev** keys into `.env.local`.
+- Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt), run migrations `0001`–`0005` on **dev**, and paste **dev** keys into `.env.local`.
 
 ## 3.3 Session log
 
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`9fca5d7`). Checks: 0 vulns, typecheck/lint/build pass, 32/32 Vitest tests pass. Pushed to `origin/main`. | Add dev Supabase `.env.local`, run SQL `0001`–`0004`, then Step 5b (Confirm & Dispute) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`9fca5d7`), Step 5b Confirm & Dispute (`0005_feed_votes.sql`, `NoticeVoteBar`, More menu). | Add dev Supabase `.env.local`, run SQL `0001`–`0005`, then Step 6 (Minimal admin) |

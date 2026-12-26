@@ -8,6 +8,7 @@ import {
   getPostTypeLabel,
 } from "../feed-utils";
 import type { FeedPost } from "../types";
+import { NoticeVoteBar } from "./NoticeVoteBar";
 
 /**
  * Compact flat post card (StudentPulseDes.md Part 2 & Part 7):
@@ -21,11 +22,13 @@ import type { FeedPost } from "../types";
 export function PostCard({
   post,
   isLoggedIn,
+  homeCampusId = null,
   isPreview = false,
   onGuestPrompt,
 }: {
   post: FeedPost;
   isLoggedIn: boolean;
+  homeCampusId?: string | null;
   isPreview?: boolean;
   onGuestPrompt?: (actionLabel: string) => void;
 }) {
@@ -133,8 +136,8 @@ export function PostCard({
         </div>
       ) : null}
 
-      {/* Notice verification disclaimer line */}
-      {post.type === "notice" ? (
+      {/* Notice verification disclaimer line shown inside composer preview */}
+      {isPreview && post.type === "notice" ? (
         <p className="mt-2 text-[12px] text-[var(--text-soft)]">
           Unverified · confirm with your department
         </p>
@@ -155,6 +158,20 @@ export function PostCard({
       <Link href={`/posts/${post.id}`} className="block">
         {content}
       </Link>
+      {post.type === "notice" ? (
+        <div className="px-4 pb-3">
+          <NoticeVoteBar
+            postId={post.id}
+            authorId={post.authorId}
+            isAllCampuses={post.isAllCampuses}
+            audienceCampuses={post.audienceCampuses}
+            homeCampusId={homeCampusId}
+            initialConfirmCount={post.confirmCount ?? 0}
+            initialDisputeCount={post.disputeCount ?? 0}
+            initialMyVote={post.myVote ?? null}
+          />
+        </div>
+      ) : null}
       {post.lostContact && !isLoggedIn && onGuestPrompt ? (
         <div className="px-4 pb-3">
           <button

@@ -312,6 +312,7 @@ export function FeedScreen({
               <PostCard
                 post={post}
                 isLoggedIn={isLoggedIn}
+                homeCampusId={homeCampusId}
                 onGuestPrompt={openLoginPrompt}
               />
             </li>

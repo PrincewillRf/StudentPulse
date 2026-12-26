@@ -1,6 +1,12 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
-import type { FeedPost, LostKind, PostType } from "./types";
+import type {
+  DisputedNoticeItem,
+  FeedPost,
+  LostKind,
+  NoticeVoteChoice,
+  PostType,
+} from "./types";
 
 /**
  * Parameterized server-side read helpers for the feed module.
@@ -28,14 +34,46 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
 
   const postIds = rows.map((r) => r.id);
   const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
+  const noticeIds = rows.filter((r) => r.type === "notice").map((r) => r.id);
 
-  const [{ data: audienceRows }, publicProfiles] = await Promise.all([
-    supabase
-      .from("feed_post_audiences")
-      .select("post_id, campus_id")
-      .in("post_id", postIds),
-    fetchPublicDisplayNames(authorIds),
-  ]);
+  const [{ data: audienceRows }, publicProfiles, { data: userData }] =
+    await Promise.all([
+      supabase
+        .from("feed_post_audiences")
+        .select("post_id, campus_id")
+        .in("post_id", postIds),
+      fetchPublicDisplayNames(authorIds),
+      supabase.auth.getUser(),
+    ]);
+
+  const voteCountsMap = new Map<string, { confirm: number; dispute: number }>();
+  const myVotesMap = new Map<string, NoticeVoteChoice>();
+
+  if (noticeIds.length > 0) {
+    const [{ data: countRows }, myVoteRes] = await Promise.all([
+      supabase
+        .from("feed_notice_vote_counts")
+        .select("post_id, confirm_count, dispute_count")
+        .in("post_id", noticeIds),
+      userData.user
+        ? supabase
+            .from("feed_votes")
+            .select("post_id, vote")
+            .eq("user_id", userData.user.id)
+            .in("post_id", noticeIds)
+        : Promise.resolve({ data: null }),
+    ]);
+
+    for (const c of countRows ?? []) {
+      voteCountsMap.set(c.post_id, {
+        confirm: c.confirm_count ?? 0,
+        dispute: c.dispute_count ?? 0,
+      });
+    }
+    for (const v of myVoteRes.data ?? []) {
+      myVotesMap.set(v.post_id, v.vote as NoticeVoteChoice);
+    }
+  }
 
   const audienceMap = new Map<string, string[]>();
   for (const a of audienceRows ?? []) {
@@ -75,6 +113,9 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
     removalSource: row.removal_source,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    confirmCount: voteCountsMap.get(row.id)?.confirm ?? 0,
+    disputeCount: voteCountsMap.get(row.id)?.dispute ?? 0,
+    myVote: myVotesMap.get(row.id) ?? null,
   }));
 }
 
@@ -93,13 +134,39 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
 
   if (error || !row) return null;
 
-  const [{ data: audienceRows }, publicProfiles] = await Promise.all([
-    supabase
-      .from("feed_post_audiences")
-      .select("campus_id")
-      .eq("post_id", row.id),
-    fetchPublicDisplayNames([row.author_id]),
-  ]);
+  const [{ data: audienceRows }, publicProfiles, { data: userData }] =
+    await Promise.all([
+      supabase
+        .from("feed_post_audiences")
+        .select("campus_id")
+        .eq("post_id", row.id),
+      fetchPublicDisplayNames([row.author_id]),
+      supabase.auth.getUser(),
+    ]);
+
+  let confirmCount = 0;
+  let disputeCount = 0;
+  let myVote: NoticeVoteChoice | null = null;
+  if (row.type === "notice") {
+    const [{ data: countRow }, myVoteRes] = await Promise.all([
+      supabase
+        .from("feed_notice_vote_counts")
+        .select("confirm_count, dispute_count")
+        .eq("post_id", row.id)
+        .maybeSingle(),
+      userData.user
+        ? supabase
+            .from("feed_votes")
+            .select("vote")
+            .eq("post_id", row.id)
+            .eq("user_id", userData.user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    confirmCount = countRow?.confirm_count ?? 0;
+    disputeCount = countRow?.dispute_count ?? 0;
+    myVote = (myVoteRes.data?.vote as NoticeVoteChoice | null) ?? null;
+  }
 
   return {
     id: row.id,
@@ -130,5 +197,42 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
     removalSource: row.removal_source,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    confirmCount,
+    disputeCount,
+    myVote,
   };
+}
+
+/**
+ * Named interface for Step 6 (Admin) to list disputed notices separately
+ * from abuse reports (never querying feed tables from another module).
+ */
+export async function fetchDisputedNotices(): Promise<DisputedNoticeItem[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.rpc("feed_list_disputed_notices");
+  if (error || !data) return [];
+
+  return (data as Array<{
+    post_id: string;
+    body: string;
+    where_campus_id: string | null;
+    is_all_campuses: boolean;
+    audience_campuses: string[];
+    confirm_count: number;
+    dispute_count: number;
+    total_votes: number;
+    created_at: string;
+  }>).map((row) => ({
+    postId: row.post_id,
+    body: row.body,
+    whereCampusId: row.where_campus_id,
+    isAllCampuses: row.is_all_campuses,
+    audienceCampuses: row.audience_campuses ?? [],
+    confirmCount: row.confirm_count ?? 0,
+    disputeCount: row.dispute_count ?? 0,
+    totalVotes: row.total_votes ?? 0,
+    createdAt: row.created_at,
+  }));
 }
