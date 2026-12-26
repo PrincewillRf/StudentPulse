@@ -8,14 +8,17 @@ import {
 } from "@/modules/profiles/profiles-service";
 import { fetchFeedPosts } from "@/modules/feed/feed-service";
 import { FeedScreen } from "@/modules/feed/components/FeedScreen";
+import { fetchFareRangeSummary } from "@/modules/transport/transport-service";
 
 async function FeedContent() {
-  const [posts, homeCampusId, faculties, departments] = await Promise.all([
-    fetchFeedPosts(50),
-    fetchMyHomeCampusId(),
-    fetchActiveFaculties(),
-    fetchActiveDepartments(),
-  ]);
+  const [posts, homeCampusId, faculties, departments, fareRangeLabel] =
+    await Promise.all([
+      fetchFeedPosts(50),
+      fetchMyHomeCampusId(),
+      fetchActiveFaculties(),
+      fetchActiveDepartments(),
+      fetchFareRangeSummary(),
+    ]);
 
   return (
     <FeedScreen
@@ -23,6 +26,7 @@ async function FeedContent() {
       serverHomeCampusId={homeCampusId}
       faculties={faculties}
       departments={departments}
+      fareRangeLabel={fareRangeLabel}
     />
   );
 }

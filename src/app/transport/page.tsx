@@ -1,24 +1,30 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
-import { EmptyState } from "@/modules/core/components/StateViews";
+import { LoadingState } from "@/modules/core/components/StateViews";
+import {
+  fetchFareBoardSummaries,
+  fetchTransportRoutes,
+} from "@/modules/transport/transport-service";
+import { TransportBoard } from "@/modules/transport/components/TransportBoard";
 
 export const metadata: Metadata = { title: "Transport" };
+
+async function TransportContent() {
+  const [routes, summaries] = await Promise.all([
+    fetchTransportRoutes(),
+    fetchFareBoardSummaries(),
+  ]);
+
+  return <TransportBoard routes={routes} serverSummaries={summaries} />;
+}
 
 export default function TransportPage() {
   return (
     <AppShell>
-      <div className="border-b border-[var(--line)] px-4 py-3">
-        <h1 className="text-[18px] font-semibold text-[var(--text)]">
-          Transport
-        </h1>
-        <p className="text-[12px] text-[var(--text-soft)]">
-          Inter-campus fares for Permsite, Ishieke, Presco, and CAS.
-        </p>
-      </div>
-      <EmptyState
-        title="Fare board coming in Step 7"
-        description="Six inter-campus routes with weekly fare trends, 7-day student polls, and fare complaints will appear here."
-      />
+      <Suspense fallback={<LoadingState label="Loading fares..." />}>
+        <TransportContent />
+      </Suspense>
     </AppShell>
   );
 }

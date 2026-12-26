@@ -15,8 +15,8 @@
 | 5 | Comments: nested, hide, reports | In progress | Migration `0004_comments_reports.sql` applied on `studentpulse-dev` (RLS verified). Pending: live 3-report test. |
 | 5b | Confirm and Dispute on Notice posts | In progress | Migration `0005_feed_votes.sql` applied on `studentpulse-dev` (`feed_votes` & aggregate view verified). Pending: live multi-account vote test. |
 | 6 | Minimal admin: reports queue, hide/restore, name merging | In progress | Migration `0006_admin_actions.sql` applied; moderator account verified live renaming faculty & department on `/admin` (`65d8b6c` checks admin expiry in Postgres). Pending: test Hide/Keep report queue live. |
-| 7 | Transport: fare board, vote poll, fare complaints | Not started | Next build step |
-| Pilot | One campus, about 20 students | Not started | |
+| 7 | Transport: fare board, vote poll, fare complaints | In progress | `0007_transport.sql` (6 routes, 1/day Lagos vote cap, outlier-safe view omitting `user_id`, fare complaints), `/transport` & `/transport/[slug]` (spread bars, optimistic vote + rollback), live fare range in Feed Today bar, unit tests. Owner to run `0007_transport.sql` in `studentpulse-dev`. |
+| Pilot | One campus, about 20 students | Not started | Next after Step 7 SQL + Permission Audit + Isolation Check |
 | 8 | Moderator screen: modules, admins, temporary access, audit log, undo | Not started | |
 | 9 | Places and reviews | Not started | |
 | 10 | Complaints with optional anonymity | Not started | |
@@ -52,4 +52,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), `StudentPulseDes.md` rename (`8984829`), Next.js `16.5.3` (`02cd484`), Steps 1–6 (`b1e05e3`..`46629a2`), RLS fixes (`2587548`), `studentpulse-dev` SQL `0001`–`0006` live (15/15 endpoints HTTP 200), Vercel public (`studentpulse-sooty.vercel.app`). Owner verified live sign-in/out, campus prompt, dept/faculty creation, profile save, and `/admin` rename. Fixed Next.js 16 `Date.now()` prerender warnings (`65d8b6c`, `d6a9aff`); diagnosed `*.vercel.app` ISP routing (`76.76.21.21` OK). | Redeploy Vercel (`d6a9aff`), test Steps 4–6 live, then Step 7 (Transport) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), `StudentPulseDes.md` rename (`8984829`), Next.js `16.5.3` (`02cd484`), Steps 1–6 (`b1e05e3`..`46629a2`), RLS fixes (`2587548`), `studentpulse-dev` SQL `0001`–`0006` live (15/15 endpoints HTTP 200), Vercel public (`studentpulse-sooty.vercel.app`). Owner verified live sign-in/out, campus prompt, dept/faculty creation, profile save, and `/admin` rename. Fixed Next.js 16 `Date.now()` prerender warnings (`65d8b6c`, `d6a9aff`); diagnosed `*.vercel.app` ISP routing (`76.76.21.21` OK). Built Step 7 Transport (`0007_transport.sql`, `/transport`, `/transport/[slug]`, Today bar fare range). | Run `0007_transport.sql` in `studentpulse-dev`, redeploy Vercel, run pre-pilot Permission Audit & Isolation Check |

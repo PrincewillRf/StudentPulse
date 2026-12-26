@@ -47,11 +47,13 @@ export function FeedScreen({
   serverHomeCampusId,
   faculties,
   departments,
+  fareRangeLabel = "Fares: not enough votes yet",
 }: {
   serverPosts: FeedPost[];
   serverHomeCampusId: string | null;
   faculties: FacultyRecord[];
   departments: DepartmentRecord[];
+  fareRangeLabel?: string;
 }) {
   use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
@@ -126,7 +128,7 @@ export function FeedScreen({
       <div className="flex items-center justify-between gap-2 bg-[var(--surface-info)] px-4 py-2 text-[12px] text-[var(--text)]">
         <span>
           Today: {todayCounts.notices} {todayCounts.notices === 1 ? "notice" : "notices"} ·{" "}
-          {todayCounts.events} {todayCounts.events === 1 ? "event" : "events"} · Fares: Step 7
+          {todayCounts.events} {todayCounts.events === 1 ? "event" : "events"} · {fareRangeLabel}
         </span>
       </div>
 
