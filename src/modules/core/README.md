@@ -1,29 +1,40 @@
 # Module: `core`
 
-> **Status:** Step 1 (Foundation) complete. Step 2 (DB roles, module switches, audit log, soft-delete rules) is next.
+> **Status:** Step 1 (Foundation) and Step 2 (Core structure) built. Run `supabase/migrations/0001_core_structure.sql` in your **dev** Supabase SQL Editor once `.env.local` is ready.
 
 ## What it does
 Shared foundation for StudentPulse:
-- **Step 1 (built):** Supabase browser/server auth clients, email sign-up/login/logout/password reset Server Actions, safe open-redirect guard, guest vs. student session context, login prompt sheet, bottom navigation (`Feed | Places | Transport | Complaints | Me`), campus tab feed placeholder (`All` default), and reusable loading/empty/error/offline views.
-- **Step 2 (next):** Database roles (`student`, `admin`, `moderator`), admin scopes, module registry/switches, audit log, `last_active_at`, and soft-delete rules.
+- **Step 1:** Supabase browser/server auth clients, email sign-up/login/logout/password reset Server Actions, open-redirect protection, guest vs. student session context, login prompt sheet, bottom navigation (`Feed | Places | Transport | Complaints | Me`), campus tab feed placeholder (`All` default), and reusable loading/empty/error/offline views.
+- **Step 2:** Database schema & RLS migration (`supabase/migrations/0001_core_structure.sql`), roles (`student`, `admin`, `moderator`), admin scopes with expiry & freeze flag, 12-module registry (`messages` OFF), append-only audit log (before/after state), temporary privilege grant limits (`3/day`, `20/week`, forbidden privileges blocked in DB), once-a-day `last_active_at`, and soft-delete retention helpers (`30d` hidden purge, `14d` admin / `21d` moderator visibility for author-deleted posts).
 
 ## Files in this module
-- `config.ts` — app identity, campus list constants (moves to DB in Step 2), and safe public env loader.
+- `config.ts` — app identity, fallback campus constants, and safe public env loader.
 - `redirect.ts` — `sanitizeReturnPath` and `buildAuthLink` (blocks open-redirect attacks).
 - `validation.ts` — shared email, password, and Terms acceptance validation (re-run on the server).
+- `types.ts` — shared types and retention/limit constants mirroring the DB schema.
+- `access.ts` — pure UX-layer access, expiry/freeze, temp-grant cap, activity interval, and soft-delete visibility/purge helpers.
+- `core-service.ts` — parameterized Supabase SDK/RPC wrappers for `core_*` tables.
 - `supabase-browser.ts` / `supabase-server.ts` — Supabase SSR/browser clients (gracefully return `null` until `.env.local` is added).
 - `auth-actions.ts` — Server Actions for sign-up, login, logout, password reset, and password update.
 - `auth-context.tsx` — `AuthProvider` and `useAuth()` hook with `requireAuth(actionLabel)`.
 - `components/` — `BrandHeader`, `BottomNav`, `AppShell`, `StateViews`, `LoginPromptSheet`, `CampusFeedPlaceholder`, `AuthForms`, `MeScreen`.
-- `setup.test.ts` / `step1.test.ts` — Vitest unit tests.
+- `setup.test.ts`, `step1.test.ts`, `step2.test.ts` — Vitest unit tests.
 
 ## Data it owns
-Planned for Step 2: `core_campuses`, `core_roles`, `core_admin_scopes`, `core_modules`, `core_temp_grants`, `core_audit_log`.
+- `core_campuses` (multi-institution ready via `institution_id`)
+- `core_roles` (with `last_active_at`)
+- `core_admin_scopes` (campuses, modules, expiry, freeze flag, daily/weekly caps)
+- `core_modules` (on/off switches, settings JSON, permission slots; `messages` starts OFF)
+- `core_temp_grants` (requests/grants, 1h/24h/7d expiry, cap trigger, forbidden privileges check)
+- `core_audit_log` (append-only; `UPDATE`/`DELETE` blocked for everyone)
+
+## Portability note
+All tables, constraints, triggers, and RLS policies use standard **PostgreSQL**. Only `public.core_current_user_id()` and the signup trigger reference Supabase's `auth` schema, so exporting with `pg_dump` and moving to another Postgres provider later is straightforward.
 
 ## Contract
-- **Offers other modules:** `useAuth()` / `requireAuth(actionLabel)`, `AppShell`, `BrandHeader`, `BottomNav`, state components (`LoadingState`, `EmptyState`, `ErrorState`, `OfflineBanner`), `sanitizeReturnPath`, and Supabase client helpers. (Step 2 adds role, scope, module switch, audit log, and soft-delete helpers.)
-- **Needs from core / other modules:** Supabase Auth (`.env.local` dev keys) and Postgres RLS (Step 2).
-- **Tables owned:** `core_*` (created in Step 2).
+- **Offers other modules:** `useAuth()` / `requireAuth(actionLabel)`, `AppShell`, `BrandHeader`, `BottomNav`, state views, `sanitizeReturnPath`, Supabase client helpers, `types.ts`, `access.ts`, and `core-service.ts` (campuses, module switches, roles, scopes, `touchLastActive`, temp privilege requests). In SQL: `core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin(campus, module)`, `core_write_audit_log(...)`.
+- **Needs from core / other modules:** Supabase Auth (`.env.local` dev keys) and Postgres RLS.
+- **Tables owned:** `core_campuses`, `core_roles`, `core_admin_scopes`, `core_modules`, `core_temp_grants`, `core_audit_log`.
 
 *(Changing this contract requires the owner's explicit approval.)*
 
@@ -31,11 +42,11 @@ Planned for Step 2: `core_campuses`, `core_roles`, `core_admin_scopes`, `core_mo
 All modules (through named interfaces only).
 
 ## Security & isolation notes
-- Uses the public anon key with cookie sessions so Postgres RLS enforces permissions.
+- Permissions are enforced in Postgres RLS, not only in screens.
+- All `SECURITY DEFINER` SQL functions pin `SET search_path = ''` and use parameterized inputs.
 - Never reads or exposes `SUPABASE_SERVICE_ROLE_KEY` in client code.
-- Validates all auth inputs on the server and sanitizes post-login redirect targets to relative in-app paths only.
-- Uses neutral error messages on login and password reset to avoid leaking whether an email exists.
-- Parameterize all database queries — never concatenate user input into SQL strings.
+- Hard `DELETE` grants are revoked on all `core_*` tables; audit log is strictly append-only.
+- Students cannot escalate their own role or read admin/audit data.
 
 ## How to extend
 Keep new core helpers, UI shell pieces, and Vitest tests inside `src/modules/core/`. Update this README and contract whenever behavior or interfaces change.
