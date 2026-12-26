@@ -1,28 +1,24 @@
 # Module: `comments`
 
-> **Status:** Scaffold only (planned for Step 5 (Comments and reports)).
+> **Status:** Step 5 (Comments & reports) built. Run `supabase/migrations/0004_comments_reports.sql` in your **dev** Supabase SQL Editor after `0001`–`0003`.
 
 ## What it does
-Two-level nested comments with 'Continue thread' overflow, hide-by-poster (with 'show hidden (n)'), author delete, and report hooks.
+- Two-level nested replies: top-level comments (`depth = 0`) and one level of replies (`depth = 1`). Deeper replies open on `/posts/[id]/thread/[commentId]` via **`Continue thread`**.
+- Post author can **Hide / Unhide** comments on their own post — **never delete** them.
+- Small **`show hidden (n)`** link (44px tap area) reveals poster-hidden comments for **any viewer, guests included**.
+- Comment's own author can soft-delete their own comment.
+- Anyone logged in can report a comment via `ReportDialog` (3 distinct reports auto-hide it until admin review).
 
 ## Data it owns
-comments_comments
+- `comments_comments`
 
 ## Contract
-- **Offers other modules:** Comment counts and comment thread views; hide/restore interface for Admin/Moderator.
-- **Needs from core / other modules:** core (session, roles, soft delete, audit log), feed (post existence & author ID via interface), profiles (display names).
-- **Tables owned:** comments_comments
+- **Offers other modules:** `fetchCommentsForPost(postId)`, `CommentsSection`, `buildCommentTree`. In SQL: `comments_toggle_hide_by_poster(comment_id, hidden)`, `comments_delete_own(comment_id)`.
+- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `useAuth()`), `profiles` (`fetchPublicDisplayNames()`), `reports` (`ReportDialog`).
+- **Tables owned:** `comments_comments`.
 
 *(Changing this contract requires the owner's explicit approval.)*
 
-## Who can use it
-Guests (read, including 'show hidden (n)'), Students (create, delete own, poster hides on own post), Admins/Moderators (hide/restore).
-
 ## Security & isolation notes
-- Never reach into another module's files or database tables directly.
-- Enforce permissions in Supabase RLS, not only in screens.
-- Parameterize all queries — never concatenate user input into SQL strings.
-- Never permanently delete records from non-moderator roles (soft delete only).
-
-## How to extend
-Keep new logic, UI components, data access helpers, and Vitest tests inside `src/modules/comments/`. Update this README and contract whenever behavior or interfaces change.
+- RLS enabled; hard `DELETE` revoked.
+- `comments_toggle_hide_by_poster` checks `feed_posts.author_id = core_current_user_id()` inside Postgres with `SET search_path = ''`.

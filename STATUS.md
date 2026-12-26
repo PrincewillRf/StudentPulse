@@ -12,8 +12,8 @@
 | 2 | Core structure: roles, module list, audit log, soft-delete rule | In progress | Portable PostgreSQL migration (`0001_core_structure.sql`), RLS, append-only audit log, scopes, temp-grant limits, soft-delete (14d/21d/30d), TS helpers, tests pass. Owner to run SQL in dev Supabase. |
 | 3 | Profiles: home campus, faculty/department records, level, optional matric | In progress | Migration `0002_profiles.sql` + RLS + logged mod private view, fuzzy matcher (`comp sci` → `Computer Science`), `ProfileScreen`, `HomeCampusPrompt`, `"My campus"` feed tab bridge, preview mode, tests pass. Owner to run SQL in dev Supabase. |
 | 4 | Feed: lean post form, audience row, filters, cards | In progress | Migration `0003_feed.sql` + RLS (14d admin / 21d mod author-deleted visibility, guest Lost contact masking), compact cards, Today bar, campus tabs, faculty/dept filter, PostComposer (`Where` vs `For:`, preview, Posted screen), edit/delete own post, preview mode, tests pass. Owner to run SQL in dev Supabase. |
-| 5 | Comments: nested, hide, reports | Not started | Next build step |
-| 5b | Confirm and Dispute on Notice posts | Not started | |
+| 5 | Comments: nested, hide, reports | In progress | `0004_comments_reports.sql` (RLS, poster hide-only, author delete, 3-report auto-hide), `comments` + `reports` modules, `Continue thread` route, `show hidden (n)`, `ReportDialog`, 32/32 tests pass. Owner to run SQL in dev Supabase. |
+| 5b | Confirm and Dispute on Notice posts | Not started | Next build step |
 | 6 | Minimal admin: reports queue, hide/restore, name merging | Not started | |
 | 7 | Transport: fare board, vote poll, fare complaints | Not started | |
 | Pilot | One campus, about 20 students | Not started | |
@@ -48,4 +48,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`0003_feed.sql`, compact cards, Today bar, composer, edit/delete, tests). | Push `main`, add dev Supabase `.env.local`, run SQL `0001`–`0003`, then Step 5 (Comments & reports) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`0004_comments_reports.sql`, 2-level nesting, `Continue thread`, poster hide + `show hidden (n)`, 3-report auto-hide, 32/32 tests pass). | Push `main`, run SQL `0001`–`0004`, then Step 5b (Confirm & Dispute) |

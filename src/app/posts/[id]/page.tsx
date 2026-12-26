@@ -4,13 +4,36 @@ import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
 import { fetchFeedPostById } from "@/modules/feed/feed-service";
 import { PostDetailView } from "@/modules/feed/components/PostDetailView";
+import { fetchCommentsForPost } from "@/modules/comments/comments-service";
+import { CommentsSection } from "@/modules/comments/components/CommentsSection";
 
 export const metadata: Metadata = { title: "Post" };
 
-async function PostDetailContent({ params }: { params: Promise<{ id: string }> }) {
+async function PostDetailContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  const post = await fetchFeedPostById(id);
-  return <PostDetailView postId={id} serverPost={post} />;
+  const [post, comments] = await Promise.all([
+    fetchFeedPostById(id),
+    fetchCommentsForPost(id),
+  ]);
+
+  return (
+    <PostDetailView
+      postId={id}
+      serverPost={post}
+      commentsSlot={
+        <CommentsSection
+          postId={id}
+          postAuthorId={post?.authorId ?? "preview-user"}
+          postCampusId={post?.audienceCampuses[0] ?? post?.whereCampusId ?? null}
+          serverComments={comments}
+        />
+      }
+    />
+  );
 }
 
 export default function PostDetailPage({

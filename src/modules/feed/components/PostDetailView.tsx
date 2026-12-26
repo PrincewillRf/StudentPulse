@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/modules/core/auth-context";
+import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import { deleteOwnPostAction, editOwnPostAction } from "../feed-actions";
 import {
   formatNarrowedLine,
@@ -23,9 +24,11 @@ import { MAX_POST_BODY_LENGTH, type FeedPost } from "../types";
 export function PostDetailView({
   postId,
   serverPost,
+  commentsSlot,
 }: {
   postId: string;
   serverPost: FeedPost | null;
+  commentsSlot?: React.ReactNode;
 }) {
   const router = useRouter();
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
@@ -41,6 +44,7 @@ export function PostDetailView({
   const [editBody, setEditBody] = useState(initialPost?.body ?? "");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
 
   if (!post) {
@@ -263,33 +267,71 @@ export function PostDetailView({
           </p>
         ) : null}
 
-        {isAuthor && !isEditing ? (
-          <div className="flex flex-wrap gap-2 pt-2">
+        <div className="flex flex-wrap gap-2 pt-2">
+          {isAuthor && !isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+              >
+                Edit post
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
+              >
+                Delete post
+              </button>
+            </>
+          ) : !isAuthor ? (
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+              onClick={() => {
+                if (!isPreview && !user) {
+                  openLoginPrompt("report");
+                  return;
+                }
+                setReportOpen(true);
+              }}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text-soft)] hover:text-[var(--status-urgent)]"
             >
-              Edit post
+              Report post
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
-            >
-              Delete post
-            </button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </article>
 
-      {/* Comments and Confirm/Dispute arrive in Steps 5 and 5b */}
-      <section className="py-6">
-        <h2 className="text-[16px] font-semibold text-[var(--text)]">Comments</h2>
-        <p className="mt-2 text-[15px] text-[var(--text-soft)]">
-          Nested comments, hide-by-poster, and reporting arrive in Step 5.
-        </p>
-      </section>
+      {commentsSlot ?? (
+        <section className="py-6">
+          <h2 className="text-[16px] font-semibold text-[var(--text)]">Comments</h2>
+          <p className="mt-2 text-[15px] text-[var(--text-soft)]">
+            No comments available.
+          </p>
+        </section>
+      )}
+
+      <ReportDialog
+        isOpen={reportOpen}
+        targetType="post"
+        targetId={post.id}
+        campusId={post.audienceCampuses[0] ?? post.whereCampusId}
+        onClose={() => setReportOpen(false)}
+        onReported={({ autoHidden }) => {
+          if (autoHidden) {
+            setStatusMessage(
+              "This post received 3 reports and is now hidden until an admin reviews it."
+            );
+            if (isPreview) {
+              const all = loadPreviewPosts().map((p) =>
+                p.id === post.id ? { ...p, isHiddenByReports: true, reportCount: 3 } : p
+              );
+              savePreviewPosts(all);
+            }
+          }
+        }}
+      />
 
       {confirmDelete ? (
         <div
