@@ -1,28 +1,26 @@
 # Module: `admin`
 
-> **Status:** Scaffold only (planned for Step 6 (Minimal admin)).
+> **Status:** Step 6 (Minimal admin) built. Run `supabase/migrations/0006_admin_actions.sql` in your **dev** Supabase SQL Editor after `0001`–`0005`.
 
 ## What it does
-Scoped admin console with scope/countdown banners, unified reports + disputed notices queue (Hide/Keep with reason), name renaming/merging, places/complaints moderation, and temporary privilege requests.
+- Scoped admin console at `/admin` (visible only to admins and moderators).
+- Scope banner at the top naming the exact assigned campuses and modules.
+- Reports queue for posts and comments with one-line preview; tapping opens detail with **Hide** (reason picker: `Spam`, `False information`, `Abusive`, `Names a person`, `Other`, soft-delete only) and **Keep**.
+- **Disputed notices** appear in the same queue, marked separately in amber via `feed`'s named interface (`fetchDisputedNotices()` / `feed_list_disputed_notices()`).
+- **Names** tab: rename or merge faculty and department records on the admin's own campuses (linked profiles update automatically).
+- Every action writes an immutable entry to `core_audit_log` with before and after state.
+- **Does NOT include** freeze, rollback, or temporary-privilege controls (those belong to Step 8 Moderator).
 
 ## Data it owns
-None directly (acts through module interfaces and core_audit_log).
+- None directly (acts through `core_audit_log` and named interfaces/RPCs).
 
 ## Contract
-- **Offers other modules:** Admin UI screens only.
-- **Needs from core / other modules:** core (roles, admin scopes, temp grants, audit log) and named interfaces from feed, comments, reports, profiles, places, complaints.
-- **Tables owned:** None directly (acts through module interfaces and core_audit_log).
+- **Offers other modules:** `/admin` UI screen only.
+- **Needs from core / other modules:** `core` (`core_is_moderator()`, `core_is_active_admin()`, `core_write_audit_log()`, `fetchMyRole()`, `fetchMyAdminScope()`), `feed` (`fetchDisputedNotices()`), `profiles` (`fetchActiveFaculties()`, `fetchActiveDepartments()`, `profiles_merge_faculties()`, `profiles_merge_departments()`), `reports` (`REPORT_REASONS`).
+- **Tables owned:** None.
 
 *(Changing this contract requires the owner's explicit approval.)*
 
-## Who can use it
-Admins and Moderators only (enforced in DB and UI). No freeze/rollback controls here.
-
 ## Security & isolation notes
-- Never reach into another module's files or database tables directly.
-- Enforce permissions in Supabase RLS, not only in screens.
-- Parameterize all queries — never concatenate user input into SQL strings.
-- Never permanently delete records from non-moderator roles (soft delete only).
-
-## How to extend
-Keep new logic, UI components, data access helpers, and Vitest tests inside `src/modules/admin/`. Update this README and contract whenever behavior or interfaces change.
+- Permissions and campus/module scopes are enforced inside Postgres RPCs with `SET search_path = ''` and parameterized inputs.
+- Hard deletes are impossible from this module (soft delete only).

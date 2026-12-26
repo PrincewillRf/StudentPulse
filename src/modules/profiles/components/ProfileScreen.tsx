@@ -46,10 +46,12 @@ export function ProfileScreen({
   initialProfile,
   initialFaculties,
   initialDepartments,
+  adminEntrySlot,
 }: {
   initialProfile: UserProfile | null;
   initialFaculties: FacultyRecord[];
   initialDepartments: DepartmentRecord[];
+  adminEntrySlot?: React.ReactNode;
 }) {
   const { user, isLoading, isSupabaseReady } = useAuth();
   const [previewMode, setPreviewMode] = useState(false);
@@ -587,6 +589,8 @@ export function ProfileScreen({
           </section>
         </>
       )}
+
+      {adminEntrySlot ? <div>{adminEntrySlot}</div> : null}
 
       <section aria-labelledby="me-links-heading">
         <h2

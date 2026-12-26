@@ -1,0 +1,77 @@
+import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { fetchMyAdminScope, fetchMyRole } from "@/modules/core/core-service";
+import { fetchDisputedNotices } from "@/modules/feed/feed-service";
+import type { DisputedNoticeItem } from "@/modules/feed/types";
+import type { ReportReason } from "@/modules/reports/types";
+import type { AdminReportQueueItem, AdminScopeBannerInfo } from "./types";
+
+/**
+ * Server-side read helpers for the Step 6 minimal admin console.
+ * Uses ONLY named interfaces / scoped RPCs — never queries another module's
+ * tables directly.
+ */
+
+export async function fetchAdminSessionInfo(): Promise<AdminScopeBannerInfo | null> {
+  const roleRecord = await fetchMyRole();
+  if (!roleRecord) return null;
+
+  if (roleRecord.role === "moderator") {
+    return {
+      role: "moderator",
+      campuses: ["all"],
+      modules: ["all"],
+    };
+  }
+
+  if (roleRecord.role === "admin") {
+    const scope = await fetchMyAdminScope();
+    if (!scope || scope.isFrozen) return null;
+    if (scope.expiresAt && new Date(scope.expiresAt).getTime() <= Date.now()) {
+      return null;
+    }
+    return {
+      role: "admin",
+      campuses: scope.campuses,
+      modules: scope.modules,
+    };
+  }
+
+  return null;
+}
+
+export async function fetchAdminOpenReports(): Promise<AdminReportQueueItem[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.rpc("admin_list_open_reports");
+  if (error || !data) return [];
+
+  return (data as Array<{
+    report_id: string;
+    target_type: "post" | "comment";
+    target_id: string;
+    campus_id: string | null;
+    reason: ReportReason;
+    note: string | null;
+    reporter_count: number;
+    preview_text: string | null;
+    is_auto_hidden: boolean;
+    created_at: string;
+  }>).map((row) => ({
+    reportId: row.report_id,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    campusId: row.campus_id,
+    reason: row.reason,
+    note: row.note,
+    reporterCount: row.reporter_count ?? 1,
+    previewText: row.preview_text,
+    isAutoHidden: Boolean(row.is_auto_hidden),
+    createdAt: row.created_at,
+  }));
+}
+
+export async function fetchAdminDisputedNotices(): Promise<DisputedNoticeItem[]> {
+  // Reuse feed module's named interface directly.
+  return fetchDisputedNotices();
+}
