@@ -1,0 +1,335 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { useAuth } from "@/modules/core/auth-context";
+import { deleteOwnPostAction, editOwnPostAction } from "../feed-actions";
+import {
+  formatNarrowedLine,
+  formatPostAge,
+  formatVisibilitySummary,
+  getCampusDisplay,
+  getPostTypeLabel,
+} from "../feed-utils";
+import { loadPreviewPosts, savePreviewPosts } from "../preview-store";
+import { MAX_POST_BODY_LENGTH, type FeedPost } from "../types";
+
+/**
+ * Full post detail screen.
+ * Authors can edit or soft-delete their own post (remains visible to admins
+ * for 14 days and moderators for 21 days).
+ */
+export function PostDetailView({
+  postId,
+  serverPost,
+}: {
+  postId: string;
+  serverPost: FeedPost | null;
+}) {
+  const router = useRouter();
+  const { user, isSupabaseReady, openLoginPrompt } = useAuth();
+  const isPreview = !isSupabaseReady;
+
+  const initialPost = useMemo(() => {
+    if (isSupabaseReady) return serverPost;
+    return loadPreviewPosts().find((p) => p.id === postId && !p.removedAt) ?? null;
+  }, [isSupabaseReady, serverPost, postId]);
+
+  const [post, setPost] = useState<FeedPost | null>(initialPost);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editBody, setEditBody] = useState(initialPost?.body ?? "");
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  if (!post) {
+    return (
+      <div className="px-4 py-12 text-center">
+        <h1 className="text-[18px] font-semibold text-[var(--text)]">
+          Post not found
+        </h1>
+        <p className="mt-2 text-[15px] text-[var(--text-soft)]">
+          This post may have been deleted or hidden.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white"
+        >
+          Back to feed
+        </Link>
+      </div>
+    );
+  }
+
+  const isAuthor = isPreview
+    ? post.authorId === "preview-user"
+    : Boolean(user && user.id === post.authorId);
+  const isLoggedIn = Boolean(user);
+  const campus = getCampusDisplay(
+    post.isAllCampuses ? null : post.audienceCampuses[0] ?? post.whereCampusId
+  );
+  const narrowed = formatNarrowedLine(post);
+
+  const handleSaveEdit = async () => {
+    const trimmed = editBody.trim();
+    if (!trimmed || trimmed.length > MAX_POST_BODY_LENGTH) {
+      setStatusMessage("Post text must be between 1 and 500 characters.");
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      if (isPreview) {
+        const all = loadPreviewPosts().map((p) =>
+          p.id === post.id
+            ? { ...p, body: trimmed, updatedAt: new Date().toISOString() }
+            : p
+        );
+        savePreviewPosts(all);
+        setPost({ ...post, body: trimmed, updatedAt: new Date().toISOString() });
+        setIsEditing(false);
+        setStatusMessage("Post updated in preview mode.");
+        return;
+      }
+
+      const res = await editOwnPostAction({ postId: post.id, body: trimmed });
+      if (!res.ok) {
+        setStatusMessage(res.message);
+        return;
+      }
+      setPost({ ...post, body: trimmed, updatedAt: new Date().toISOString() });
+      setIsEditing(false);
+      setStatusMessage("Post updated.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setIsBusy(true);
+    try {
+      if (isPreview) {
+        const all = loadPreviewPosts().map((p) =>
+          p.id === post.id
+            ? {
+                ...p,
+                removedAt: new Date().toISOString(),
+                removalSource: "author_delete" as const,
+              }
+            : p
+        );
+        savePreviewPosts(all);
+        router.push("/");
+        return;
+      }
+
+      const res = await deleteOwnPostAction(post.id);
+      if (!res.ok) {
+        setStatusMessage(res.message);
+        setConfirmDelete(false);
+        return;
+      }
+      router.push("/");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <div className="px-4 py-6">
+      <Link
+        href="/"
+        className="inline-flex min-h-[44px] items-center text-[15px] text-[var(--brand-primary)] underline"
+      >
+        ← Back to feed
+      </Link>
+
+      {statusMessage ? (
+        <div role="status" className="mt-3 rounded-[8px] bg-[var(--brand-accent-tint)] px-3 py-2 text-[15px] text-[var(--brand-accent-text)]">
+          {statusMessage}
+        </div>
+      ) : null}
+
+      <article className="mt-3 space-y-3 border-b border-[var(--line)] pb-6">
+        <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--text-soft)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
+              <span
+                className="inline-block h-2 w-2 rounded-full"
+                style={{ backgroundColor: campus.dotColorVar }}
+                aria-hidden="true"
+              />
+              {campus.label}
+            </span>
+            <span
+              className={
+                post.type === "notice"
+                  ? "font-medium text-[var(--status-urgent)]"
+                  : "text-[var(--text-soft)]"
+              }
+            >
+              {post.type === "lost" && post.lostKind === "found"
+                ? "Found"
+                : getPostTypeLabel(post.type)}
+            </span>
+            <span>by {post.authorName}</span>
+          </div>
+          <span>{formatPostAge(post.createdAt)}</span>
+        </div>
+
+        {narrowed ? (
+          <p className="text-[12px] text-[var(--text-soft)]">{narrowed}</p>
+        ) : null}
+
+        {isEditing ? (
+          <div className="space-y-3">
+            <textarea
+              rows={4}
+              maxLength={MAX_POST_BODY_LENGTH}
+              value={editBody}
+              onChange={(e) => setEditBody(e.target.value)}
+              className="block w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[15px] text-[var(--text)]"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleSaveEdit}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white disabled:opacity-60"
+              >
+                Save changes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setEditBody(post.body);
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--text)]">
+            {post.body}
+          </p>
+        )}
+
+        <p className="text-[12px] text-[var(--text-soft)]">
+          For:{" "}
+          {formatVisibilitySummary({
+            isAllCampuses: post.isAllCampuses,
+            audienceCampuses: post.audienceCampuses,
+            narrowFacultyName: post.narrowFacultyName,
+            narrowDepartmentName: post.narrowDepartmentName,
+            narrowLevels: post.narrowLevels,
+          })}
+        </p>
+
+        {post.type === "event" && (post.eventDate || post.eventVenue) ? (
+          <p className="text-[15px] text-[var(--text-soft)]">
+            Event: {[post.eventDate, post.eventTime, post.eventVenue].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
+
+        {post.type === "lost" && post.lostContact ? (
+          isLoggedIn || isPreview ? (
+            <p className="rounded-[8px] bg-[var(--surface-info)] px-3 py-2 text-[15px] text-[var(--text)]">
+              <strong>Contact:</strong> {post.lostContact}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openLoginPrompt("view contact")}
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--surface-info)] px-3 text-[12px] font-medium text-[var(--text)]"
+            >
+              Log in to view Lost/Found contact
+            </button>
+          )
+        ) : null}
+
+        {post.hasPhoto && !isLoggedIn ? (
+          <div className="flex min-h-[80px] items-center justify-center rounded-[8px] bg-[var(--surface-info)] text-[12px] font-medium text-[var(--text)]">
+            Log in to view photo
+          </div>
+        ) : null}
+
+        {post.type === "notice" ? (
+          <p className="text-[12px] text-[var(--text-soft)]">
+            Unverified · confirm with your department
+          </p>
+        ) : null}
+
+        {isAuthor && !isEditing ? (
+          <div className="flex flex-wrap gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+            >
+              Edit post
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
+            >
+              Delete post
+            </button>
+          </div>
+        ) : null}
+      </article>
+
+      {/* Comments and Confirm/Dispute arrive in Steps 5 and 5b */}
+      <section className="py-6">
+        <h2 className="text-[16px] font-semibold text-[var(--text)]">Comments</h2>
+        <p className="mt-2 text-[15px] text-[var(--text-soft)]">
+          Nested comments, hide-by-poster, and reporting arrive in Step 5.
+        </p>
+      </section>
+
+      {confirmDelete ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-post-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+          onClick={() => setConfirmDelete(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-[12px] bg-[var(--bg)] p-6 sm:rounded-[12px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="delete-post-title" className="text-[18px] font-semibold text-[var(--status-urgent)]">
+              Delete this post?
+            </h2>
+            <p className="mt-2 text-[15px] text-[var(--text-soft)]">
+              This removes the post from the student feed. Deleted posts stay
+              visible to admins for 14 days and moderators for 21 days for safety.
+            </p>
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleDelete}
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--status-urgent)] px-4 text-[15px] font-medium text-white disabled:opacity-60"
+              >
+                {isBusy ? "Deleting..." : "Yes, delete post"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,15 +1,30 @@
 import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
-import { fetchMyHomeCampusId } from "@/modules/profiles/profiles-service";
-import { FeedWithHomeCampus } from "@/modules/profiles/components/FeedWithHomeCampus";
+import {
+  fetchActiveDepartments,
+  fetchActiveFaculties,
+  fetchMyHomeCampusId,
+} from "@/modules/profiles/profiles-service";
+import { fetchFeedPosts } from "@/modules/feed/feed-service";
+import { FeedScreen } from "@/modules/feed/components/FeedScreen";
 
-/**
- * Feed home screen. Always opens on "All" campus tab.
- */
 async function FeedContent() {
-  const homeCampusId = await fetchMyHomeCampusId();
-  return <FeedWithHomeCampus serverHomeCampusId={homeCampusId} />;
+  const [posts, homeCampusId, faculties, departments] = await Promise.all([
+    fetchFeedPosts(50),
+    fetchMyHomeCampusId(),
+    fetchActiveFaculties(),
+    fetchActiveDepartments(),
+  ]);
+
+  return (
+    <FeedScreen
+      serverPosts={posts}
+      serverHomeCampusId={homeCampusId}
+      faculties={faculties}
+      departments={departments}
+    />
+  );
 }
 
 export default function FeedPage() {
