@@ -24,11 +24,17 @@ export async function fetchAdminSessionInfo(): Promise<AdminScopeBannerInfo | nu
   }
 
   if (roleRecord.role === "admin") {
-    const scope = await fetchMyAdminScope();
-    if (!scope || scope.isFrozen) return null;
-    if (scope.expiresAt && new Date(scope.expiresAt).getTime() <= Date.now()) {
-      return null;
-    }
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return null;
+
+    // Check active/unfrozen/unexpired state inside Postgres (avoids Date.now()
+    // during Next.js 16 prerendering and relies on the DB clock for security).
+    const [{ data: isActive }, scope] = await Promise.all([
+      supabase.rpc("core_is_active_admin"),
+      fetchMyAdminScope(),
+    ]);
+
+    if (!isActive || !scope || scope.isFrozen) return null;
     return {
       role: "admin",
       campuses: scope.campuses,
