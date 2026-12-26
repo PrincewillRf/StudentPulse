@@ -1,28 +1,44 @@
 # Module: `moderator`
 
-> **Status:** Scaffold only (planned for Step 8 (Moderator screen)).
+> **Status:** Step 8 (Moderator screen) built. Run `supabase/migrations/0009_moderator_actions.sql` (and `supabase/verify_step8_moderator.sql`) in your **dev** Supabase SQL Editor after `0001`–`0008`.
 
 ## What it does
-Moderator-only controls: module on/off switches & settings, admin management, temp access approvals/limits (3/day, 20/week), audit log (15 at a time, single-action undo), rollback since date, freeze admin, anonymous identity lookup (logged), and email/matric lookup (logged).
+Moderator-only governance console at `/moderator` (linked from `/me` for moderators only; admins and students never see it):
+- **Modules:** On/off switches and editable JSON settings for all modules in `core_modules` (new modules appear automatically; `Messages` stays listed and OFF).
+- **Admins:** Add/look up users by email, assign/update campuses, modules, optional expiry, and daily/weekly request limits (default 3/day, 20/week), remove admin role.
+- **Freeze & Roll back:** One-tap **Freeze / Unfreeze admin** (with confirm dialog, enforced immediately in Postgres) and **Roll back actions since…** (previews affected post/comment/fare-complaint/name-edit counts before executing).
+- **Temporary access:** Review pending requests, approve with expiry (`1 hour`, `24 hours`, or `7 days`), deny, or revoke active grants; shows limit-reached alerts.
+- **Audit log:** Filterable by admin, campus, and date; loads **15 entries at a time** with **Load 15 more**; before/after state preview; single-action **Undo** for reversible actions (appends a new `undo_*` entry; existing logs are never edited or deleted).
+- **Private lookup (logged):** View a user's email and matric number via `profiles_moderator_view_private()` (requires a reason, permanently logged). Anonymous complaint author lookup connects automatically in Step 10.
+- **30-day permanent purge:** Preview counts and permanently purge soft-deleted posts, comments, and fare complaints older than 30 days (requires typing `PURGE`).
+
+## Files in this module
+- `types.ts` — moderator row, filter, rollback, purge, and lookup types + `AUDIT_PAGE_SIZE = 15`.
+- `moderator-utils.ts` — limit alerts, undo eligibility, rollback summary formatting, JSON validation, pagination, status/duration labels.
+- `moderator-service.ts` — parameterized server-side reads (`core_modules` + `moderator_*` RPCs).
+- `moderator-actions.ts` — Server Actions calling `moderator_*` and `profiles_moderator_view_private` RPCs.
+- `preview-store.ts` — sample data used solely when `.env.local` is absent.
+- `components/ModeratorScreen.tsx` — responsive tabbed Moderator console.
+- `step8.test.ts` — Vitest unit tests.
 
 ## Data it owns
-None directly (uses core tables and module interfaces).
+None directly — orchestrates `core`, `profiles`, `feed`, `comments`, and `transport` through strictly gated `SECURITY DEFINER` RPCs in `0009_moderator_actions.sql`.
 
 ## Contract
-- **Offers other modules:** Moderator UI screens only.
-- **Needs from core / other modules:** core (moderator role with 2FA, audit log, module switches, temp grants) and named interfaces from other modules.
-- **Tables owned:** None directly (uses core tables and module interfaces).
+- **Offers other modules:** `isCurrentUserModerator()` (for `/me` moderator link slot) and `/moderator` UI screen.
+- **Needs from core / other modules:** `core` (`core_is_moderator()`, `core_write_audit_log()`, `core_modules`, `core_roles`, `core_admin_scopes`, `core_temp_grants`, `core_audit_log`, `useAuth()`), `profiles` (`profiles_moderator_view_private()`).
+- **Tables owned:** None directly.
 
 *(Changing this contract requires the owner's explicit approval.)*
 
 ## Who can use it
-Moderators only (at least two moderator accounts; admins never see these controls).
+Moderators only (`core_is_moderator()` enforced in Postgres on every RPC). At least two moderator accounts and Supabase 2FA (TOTP) are recommended before adding other admins.
 
 ## Security & isolation notes
-- Never reach into another module's files or database tables directly.
-- Enforce permissions in Supabase RLS, not only in screens.
-- Parameterize all queries — never concatenate user input into SQL strings.
-- Never permanently delete records from non-moderator roles (soft delete only).
+- Every `moderator_*` RPC checks `public.core_is_moderator()`, pins `SET search_path = ''`, and uses parameterized arguments only (zero dynamic SQL).
+- `EXECUTE` is revoked from `PUBLIC`/`anon`; only `authenticated` can call (still blocked inside Postgres unless moderator).
+- Existing `core_audit_log` rows cannot be edited or deleted; Undo and Rollback append new audit entries.
+- Permanent purge requires `p_confirm_text = 'PURGE'` and only deletes soft-deleted content older than 30 days.
 
 ## How to extend
-Keep new logic, UI components, data access helpers, and Vitest tests inside `src/modules/moderator/`. Update this README and contract whenever behavior or interfaces change.
+Keep new moderator logic, UI components, data access helpers, and Vitest tests inside `src/modules/moderator/`. Update this README and contract whenever behavior or interfaces change.
