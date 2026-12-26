@@ -7,7 +7,7 @@
 | Step | What it delivers | Status | Notes |
 | --- | --- | --- | --- |
 | Plan | Technical plan written (Section 7) | Done | Confirmed items recorded below |
-| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress | Next.js 16.5.3 (0 vulns), PWA, CI, 12 modules, `StudentPulseDes.md`, `unvibe.md` done. Owner to add `.env.local` (dev Supabase) and push `main`. |
+| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress | Next.js 16.5.3 (0 vulns), PWA, CI, 12 modules, `StudentPulseDes.md`, `unvibe.md` done and pushed to GitHub (`origin/main`). Owner to add `.env.local` (dev Supabase). |
 | 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | In progress | Auth screens/actions, guest login prompt, open-redirect guard, `/terms`, `/privacy`, `/about`, bottom nav, campus tabs, states built & browser-verified. Live email auth pending `.env.local`. |
 | 2 | Core structure: roles, module list, audit log, soft-delete rule | In progress | Portable PostgreSQL migration (`0001_core_structure.sql`), RLS, append-only audit log, scopes, temp-grant limits, soft-delete (14d/21d/30d), TS helpers, tests pass. Owner to run SQL in dev Supabase. |
 | 3 | Profiles: home campus, faculty/department records, level, optional matric | In progress | Migration `0002_profiles.sql` + RLS + logged mod private view, fuzzy matcher (`comp sci` → `Computer Science`), `ProfileScreen`, `HomeCampusPrompt`, `"My campus"` feed tab bridge, preview mode, tests pass. Owner to run SQL in dev Supabase. |
@@ -40,12 +40,11 @@
 - Pilot campus selection.
 - Legal review of Terms of Use & Privacy Policy (NDPA 2023).
 - Permission for EBSU crest/motto (placeholder emblem stays until granted).
-- Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt), run migrations `0001`–`0003` on **dev**, and paste **dev** keys into `.env.local`.
-- Push local commits to GitHub (`git push origin main`).
+- Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt), run migrations `0001`–`0004` on **dev**, and paste **dev** keys into `.env.local`.
 
 ## 3.3 Session log
 
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`0004_comments_reports.sql`, 2-level nesting, `Continue thread`, poster hide + `show hidden (n)`, 3-report auto-hide, 32/32 tests pass). | Push `main`, run SQL `0001`–`0004`, then Step 5b (Confirm & Dispute) |
+| 26 Dec 2026 | Antigravity (Gemini) | Completed Setup (`cd29b39`), renamed `CLAUDE.md` → `StudentPulseDes.md` (`8984829`), Next.js `16.5.3` security upgrade (`02cd484`), Step 1 Foundation (`b1e05e3`), Step 2 Core structure (`4e74e85`), Step 3 Profiles (`7d8b7d7`), Step 4 Feed (`b9223eb`), Step 5 Comments & Reports (`9fca5d7`). Checks: 0 vulns, typecheck/lint/build pass, 32/32 Vitest tests pass. Pushed to `origin/main`. | Add dev Supabase `.env.local`, run SQL `0001`–`0004`, then Step 5b (Confirm & Dispute) |
