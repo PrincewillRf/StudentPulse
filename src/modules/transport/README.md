@@ -41,3 +41,4 @@
 - RLS enabled on all 3 `transport_*` tables; hard `DELETE` revoked.
 - Direct `INSERT`/`UPDATE`/`DELETE` on `transport_votes` are revoked — all votes pass through `transport_cast_fare_vote` (`SET search_path = ''`).
 - `transport_public_votes` omits `user_id` so individual voting history stays private.
+- After `0008_audit_fixes.sql`: direct `UPDATE` on `transport_fare_complaints` is revoked; hiding/restoring complaints goes through the audited `transport_set_fare_complaint_visibility()` RPC (writes before/after state to `core_audit_log` so moderators can undo changes in Step 8).

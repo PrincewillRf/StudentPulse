@@ -11,7 +11,7 @@ import {
   loadPreviewFaculties,
   savePreviewDepartments,
   savePreviewFaculties,
-} from "@/modules/profiles/preview-store";
+} from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
 import {
   hideDisputedNoticeAction,

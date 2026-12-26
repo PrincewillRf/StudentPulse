@@ -6,7 +6,7 @@ import { io } from "next/cache";
 import { CAMPUSES, DEFAULT_FEED_TAB, isSupabaseConfigured } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
-import { loadPreviewProfile } from "@/modules/profiles/preview-store";
+import { loadPreviewProfile } from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
 import {
   computeTodayCounts,

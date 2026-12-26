@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/modules/core/auth-context";
 import { isSupabaseConfigured } from "@/modules/core/config";
-import { loadPreviewProfile } from "@/modules/profiles/preview-store";
+import { loadPreviewProfile } from "@/modules/profiles/public-preview";
 import { voteNoticeAction } from "../feed-actions";
 import { getPreviewVoteSummary, setPreviewVote } from "../preview-votes-store";
 import type { NoticeVoteChoice, NoticeVoteSummary } from "../types";

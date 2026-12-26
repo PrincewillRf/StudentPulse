@@ -17,7 +17,8 @@
 - `validation.ts` — client + server checks for display name, campus, level (100–500), matric number, and new name records.
 - `profiles-service.ts` — parameterized server-side Supabase query helpers.
 - `profiles-actions.ts` — Server Actions for saving profile, home campus prompt, adding unreviewed faculties/departments, and deleting/anonymising own account.
-- `preview-store.ts` — browser-only preview data used solely when `.env.local` is absent.
+- `preview-store.ts` — internal browser-only preview data used solely when `.env.local` is absent.
+- `public-preview.ts` — named interface exposing preview helpers to other modules (`admin`, `feed`) without importing internal `preview-store.ts`.
 - `components/` — `ProfileScreen`, `NameSuggestField`, `HomeCampusPrompt`, `FeedWithHomeCampus`.
 - `step3.test.ts` — Vitest unit tests.
 
@@ -29,7 +30,7 @@
 - View: `profiles_public_directory` (exposes `display_name` and boolean `has_ebsu_badge` ONLY — no email or matric number).
 
 ## Contract
-- **Offers other modules:** `fetchMyProfile()`, `fetchMyHomeCampusId()`, `fetchPublicDisplayNames(userIds)`, `fetchActiveFaculties(campusId?)`, `fetchActiveDepartments(campusId?)`, `ProfileScreen`, `FeedWithHomeCampus`. In SQL: `profiles_public_directory`, `profiles_admin_list_member_summary(campus_id)`, `profiles_moderator_view_private(target_user_id, reason)` (logged to `core_audit_log`), `profiles_merge_faculties(...)`, `profiles_merge_departments(...)`.
+- **Offers other modules:** `fetchMyProfile()`, `fetchMyHomeCampusId()`, `fetchPublicDisplayNames(userIds)`, `fetchActiveFaculties(campusId?)`, `fetchActiveDepartments(campusId?)`, `public-preview.ts` (preview-mode helpers), `ProfileScreen`, `FeedWithHomeCampus`. In SQL: `profiles_public_directory`, `profiles_admin_list_member_summary(campus_id)`, `profiles_moderator_view_private(target_user_id, reason)` (logged to `core_audit_log`), `profiles_merge_faculties(...)`, `profiles_merge_departments(...)`.
 - **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_write_audit_log()`, `core_campuses`, `useAuth()`, `signOutAction`, `CampusFeedPlaceholder`).
 - **Tables owned:** `profiles_profiles`, `profiles_faculties`, `profiles_departments`, `profiles_saved`.
 

@@ -9,7 +9,7 @@ import {
   loadPreviewDepartments,
   loadPreviewFaculties,
   loadPreviewProfile,
-} from "@/modules/profiles/preview-store";
+} from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
 import { createPostAction } from "../feed-actions";
 import { formatVisibilitySummary, getCampusDisplay } from "../feed-utils";
