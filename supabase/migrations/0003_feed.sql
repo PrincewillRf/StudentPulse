@@ -287,6 +287,112 @@ GRANT EXECUTE ON FUNCTION public.feed_delete_own_post(uuid) TO authenticated;
 ALTER TABLE public.feed_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feed_post_audiences ENABLE ROW LEVEL SECURITY;
 
+-- Non-recursive SECURITY DEFINER helper so feed_posts RLS can inspect
+-- feed_post_audiences without triggering infinite RLS recursion.
+CREATE OR REPLACE FUNCTION public.feed_admin_in_post_audience(p_post_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.feed_post_audiences a
+     WHERE a.post_id = p_post_id
+       AND public.core_is_active_admin(a.campus_id, 'feed')
+  );
+$$;
+
+-- Non-recursive SECURITY DEFINER helper so feed_post_audiences RLS can inspect
+-- feed_posts visibility without looping back through feed_posts RLS.
+CREATE OR REPLACE FUNCTION public.feed_can_view_post(p_post_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.feed_posts p
+     WHERE p.id = p_post_id
+       AND (
+         (p.removed_at IS NULL AND p.is_hidden_by_reports = false)
+         OR (p.author_id = public.core_current_user_id() AND p.removal_source IS DISTINCT FROM 'author_delete')
+         OR (
+           public.core_is_moderator()
+           AND (
+             p.removal_source IS DISTINCT FROM 'author_delete'
+             OR p.removed_at >= (now() - interval '21 days')
+           )
+         )
+         OR (
+           public.core_is_active_admin(NULL, 'feed')
+           AND (
+             p.removal_source IS DISTINCT FROM 'author_delete'
+             OR p.removed_at >= (now() - interval '14 days')
+           )
+           AND (
+             p.is_all_campuses = true
+             OR public.feed_admin_in_post_audience(p.id)
+           )
+         )
+       )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.feed_is_post_author(p_post_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.feed_posts p
+     WHERE p.id = p_post_id
+       AND p.author_id = public.core_current_user_id()
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.feed_admin_in_post_audience(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.feed_can_view_post(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.feed_is_post_author(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.feed_admin_in_post_audience(uuid) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.feed_can_view_post(uuid) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.feed_is_post_author(uuid) TO authenticated;
+
+-- Prevent authors from tampering with moderation/soft-delete columns via direct UPDATE.
+CREATE OR REPLACE FUNCTION public.feed_protect_moderation_columns()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user IN ('anon', 'authenticated') THEN
+    IF NEW.report_count IS DISTINCT FROM OLD.report_count
+       OR NEW.is_hidden_by_reports IS DISTINCT FROM OLD.is_hidden_by_reports
+       OR NEW.removed_at IS DISTINCT FROM OLD.removed_at
+       OR NEW.removed_by IS DISTINCT FROM OLD.removed_by
+       OR NEW.removed_reason IS DISTINCT FROM OLD.removed_reason
+       OR NEW.removal_source IS DISTINCT FROM OLD.removal_source
+       OR NEW.author_id IS DISTINCT FROM OLD.author_id THEN
+      RAISE EXCEPTION 'Moderation and ownership fields cannot be edited directly.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_feed_posts_protect_mod_cols ON public.feed_posts;
+CREATE TRIGGER trg_feed_posts_protect_mod_cols
+  BEFORE UPDATE ON public.feed_posts
+  FOR EACH ROW
+  EXECUTE FUNCTION public.feed_protect_moderation_columns();
+
 -- Read policy enforcing public visibility + 14d admin / 21d mod author-delete windows.
 CREATE POLICY "feed_posts_select_policy"
   ON public.feed_posts FOR SELECT
@@ -313,12 +419,7 @@ CREATE POLICY "feed_posts_select_policy"
       )
       AND (
         is_all_campuses = true
-        OR EXISTS (
-          SELECT 1
-            FROM public.feed_post_audiences a
-           WHERE a.post_id = feed_posts.id
-             AND public.core_is_active_admin(a.campus_id, 'feed')
-        )
+        OR public.feed_admin_in_post_audience(feed_posts.id)
       )
     )
   );
@@ -343,29 +444,19 @@ CREATE POLICY "feed_posts_update_own"
   )
   WITH CHECK (
     author_id = public.core_current_user_id()
+    AND removed_at IS NULL
   );
 
--- Audience rows follow post visibility and author ownership.
+-- Audience rows follow post visibility and author ownership (non-recursive helpers).
 CREATE POLICY "feed_post_audiences_select"
   ON public.feed_post_audiences FOR SELECT
   TO anon, authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.feed_posts p
-       WHERE p.id = feed_post_audiences.post_id
-    )
-  );
+  USING (public.feed_can_view_post(feed_post_audiences.post_id));
 
 CREATE POLICY "feed_post_audiences_insert_own"
   ON public.feed_post_audiences FOR INSERT
   TO authenticated
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.feed_posts p
-       WHERE p.id = feed_post_audiences.post_id
-         AND p.author_id = public.core_current_user_id()
-    )
-  );
+  WITH CHECK (public.feed_is_post_author(feed_post_audiences.post_id));
 
 -- Hard DELETE is strictly blocked for anon and authenticated.
 REVOKE DELETE ON public.feed_posts, public.feed_post_audiences

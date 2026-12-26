@@ -501,7 +501,7 @@ CREATE POLICY "profiles_update_own"
   ON public.profiles_profiles FOR UPDATE
   TO authenticated
   USING (user_id = public.core_current_user_id() AND is_deleted = false)
-  WITH CHECK (user_id = public.core_current_user_id());
+  WITH CHECK (user_id = public.core_current_user_id() AND is_deleted = false);
 
 -- profiles_faculties: everyone reads active unmerged names; students add new
 -- as 'unreviewed'; scoped admins/moderators rename or soft-hide.

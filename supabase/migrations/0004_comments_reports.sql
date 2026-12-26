@@ -297,12 +297,20 @@ CREATE POLICY "reports_admin_update"
       campus_id IS NOT NULL
       AND public.core_is_active_admin(campus_id, 'reports')
     )
+    OR (
+      campus_id IS NULL
+      AND public.core_is_active_admin(NULL, 'reports')
+    )
   )
   WITH CHECK (
     public.core_is_moderator()
     OR (
       campus_id IS NOT NULL
       AND public.core_is_active_admin(campus_id, 'reports')
+    )
+    OR (
+      campus_id IS NULL
+      AND public.core_is_active_admin(NULL, 'reports')
     )
   );
 
