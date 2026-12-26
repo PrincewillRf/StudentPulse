@@ -1,14 +1,14 @@
 # StudentPulse Status Log
 
-> Mirror of Section 3 of `PROJECT_HANDOFF.docx` (kept here because `PROJECT_HANDOFF.docx` is currently open in Microsoft Word with a `~$OJECT_HANDOFF.docx` lock file). Update both once Word is closed.
+> Synced with `PROJECT_HANDOFF.docx` Section 3.
 
 ## Build progress
 
 | Step | What it delivers | Status | Notes |
 | --- | --- | --- | --- |
 | Plan | Technical plan written (Section 7) | Done | Confirmed items recorded below |
-| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress (Supabase account step left for owner) | Next.js 16 + TS + Tailwind 4 copied into `StudentPulse/`; `studentpulse-scaffold/` kept as backup |
-| 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | Not started | |
+| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | In progress | Code, CI, PWA, Next.js 16.5.3 upgrade, and `StudentPulseDes.md` rename done; owner to create `dev`/`live` Supabase projects (`.env.local`) and push `main` |
+| 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | In progress | UI shell, auth screens/actions, guest login prompt, `/terms`, `/privacy`, `/about`, bottom nav, campus tabs, states, and tests built; owner to test live email flows once `.env.local` is added |
 | 2 | Core structure: roles, module list, audit log, soft-delete rule | Not started | |
 | 3 | Profiles: home campus, faculty/department records, level, optional matric | Not started | |
 | 4 | Feed: lean post form, audience row, filters, cards | Not started | |
@@ -31,7 +31,7 @@
 - **Account deletion:** Removes profile and email and anonymises posts/comments (subject to legal review).
 - **Moderator viewing of email / matric:** Allowed when needed, with every view written to the audit log.
 - **Author edit / delete own posts:** Allowed; author-deleted posts are soft-deleted and remain visible to **admins for 14 days** and **moderators for 21 days**.
-- **Security baseline:** Parameterized queries everywhere (no raw concatenated SQL), RLS on all tables, server-side input validation, security headers, XSS/CSRF/IDOR guards, no secrets in code/Git.
+- **Security baseline:** Parameterized queries everywhere (no raw concatenated SQL), RLS on all tables, server-side input validation, open-redirect protection, security headers, XSS/CSRF/IDOR guards, no secrets in code/Git.
 
 ## Still open
 
@@ -40,3 +40,4 @@
 - Legal review of Terms of Use & Privacy Policy (NDPA 2023).
 - Permission for EBSU crest/motto (placeholder emblem stays until granted).
 - Create **dev** and **live** hosted Supabase projects (owner step — region closest to Nigeria, e.g., EU West / Frankfurt) and paste **dev** keys into `.env.local`.
+- Push local commits to GitHub (`git push origin main`).
