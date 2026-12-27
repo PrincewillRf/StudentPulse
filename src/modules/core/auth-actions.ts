@@ -67,9 +67,13 @@ export async function signUpAction(
   });
 
   if (error) {
+    const isRateLimited =
+      error.status === 429 || error.code === "over_email_send_rate_limit";
     return {
       status: "error",
-      message: "Could not create your account. Check your email and try again.",
+      message: isRateLimited
+        ? "Too many confirmation emails were requested right now. Please wait a few minutes and try again."
+        : "Could not create your account. Check your email and try again.",
     };
   }
 

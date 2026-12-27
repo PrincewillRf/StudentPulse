@@ -44,12 +44,27 @@ function FormBanner({ state }: { state: AuthActionState }) {
 export function LoginForm() {
   const searchParams = useSearchParams();
   const nextPath = sanitizeReturnPath(searchParams.get("next"));
+  const authError = searchParams.get("authError");
+  const linkErrorBanner: AuthActionState | null =
+    authError === "expired"
+      ? {
+          status: "error",
+          message:
+            "That email link has expired or was already used. Log in, or request a new link below.",
+        }
+      : authError === "invalid"
+        ? {
+            status: "error",
+            message:
+              "That sign-in link could not be verified. Request a new link and try again.",
+          }
+        : null;
   const [state, formAction, isPending] = useActionState(signInAction, INITIAL_STATE);
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="next" value={nextPath} />
-      <FormBanner state={state} />
+      <FormBanner state={state.status !== "idle" ? state : (linkErrorBanner ?? state)} />
 
       <div>
         <label htmlFor="login-email" className="block text-[15px] font-medium text-[var(--text)]">

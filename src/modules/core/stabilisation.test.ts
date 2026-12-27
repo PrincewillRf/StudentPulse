@@ -245,4 +245,29 @@ describe("Stabilisation: TS correctness fixes", () => {
     expect(feedScreen).toContain("if (canUseForYou)");
     expect(feedScreen).toContain("const effectiveTab =");
   });
+
+  it("handles over_email_send_rate_limit cleanly without breaking enumeration safety", () => {
+    const authActions = readRepoFile("src/modules/core/auth-actions.ts");
+    expect(authActions).toContain('error.code === "over_email_send_rate_limit"');
+    expect(authActions).toContain("Email or password did not match");
+    expect(authActions).toContain(
+      "If an account exists for that email, a password reset link is on its way."
+    );
+
+    const adminActions = readRepoFile("src/modules/admin/admin-actions.ts");
+    expect(adminActions).toContain('resetError.code === "over_email_send_rate_limit"');
+    expect(adminActions).toContain("admin_log_password_reset_link_outcome");
+  });
+
+  it("maps expired/invalid auth callback links to safe static login flags", () => {
+    const callbackRoute = readRepoFile("src/app/auth/callback/route.ts");
+    expect(callbackRoute).toContain('errorCode === "otp_expired"');
+    expect(callbackRoute).toContain("/login?authError=expired");
+    expect(callbackRoute).toContain("/login?authError=invalid");
+    expect(callbackRoute).not.toContain("error_description");
+
+    const authForms = readRepoFile("src/modules/core/components/AuthForms.tsx");
+    expect(authForms).toContain('authError === "expired"');
+    expect(authForms).toContain('authError === "invalid"');
+  });
 });

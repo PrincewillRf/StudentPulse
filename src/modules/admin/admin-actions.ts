@@ -123,9 +123,13 @@ export async function sendPasswordResetLinkWithGrantAction(
   );
 
   if (resetError) {
+    const isRateLimited =
+      resetError.status === 429 || resetError.code === "over_email_send_rate_limit";
     return {
       ok: false,
-      message: `Reset link could not be sent: ${resetError.message}`,
+      message: isRateLimited
+        ? "Email rate limit reached (over_email_send_rate_limit). Wait before retrying, or configure custom Resend SMTP in Supabase Auth."
+        : `Reset link could not be sent: ${resetError.message}`,
     };
   }
 
