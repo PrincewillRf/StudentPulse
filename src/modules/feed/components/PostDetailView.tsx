@@ -28,11 +28,13 @@ export function PostDetailView({
   serverPost,
   homeCampusId = null,
   commentsSlot,
+  followSlot,
 }: {
   postId: string;
   serverPost: FeedPost | null;
   homeCampusId?: string | null;
   commentsSlot?: React.ReactNode;
+  followSlot?: React.ReactNode;
 }) {
   use(io());
   const router = useRouter();
@@ -186,6 +188,7 @@ export function PostDetailView({
             <span>by {post.authorName}</span>
           </div>
           <div className="flex items-center gap-1">
+            {followSlot}
             <span className="shrink-0">{formatPostAge(post.createdAt)}</span>
             {!isAuthor ? (
               <div className="relative">

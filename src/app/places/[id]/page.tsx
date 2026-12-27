@@ -6,6 +6,8 @@ import { AppShell } from "@/modules/core/components/AppShell";
 import { EmptyState, LoadingState } from "@/modules/core/components/StateViews";
 import { fetchPlaceDetail, getPlacesTimestampMs } from "@/modules/places/places-service";
 import { PlaceDetailScreen } from "@/modules/places/components/PlaceDetailScreen";
+import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
+import { FollowButton } from "@/modules/follow/components/FollowButton";
 
 export const metadata: Metadata = { title: "Place details" };
 
@@ -13,7 +15,10 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
   await io();
   const { id } = await params;
   const renderedAtMs = getPlacesTimestampMs();
-  const { place, reviews } = await fetchPlaceDetail(id);
+  const [{ place, reviews }, isFollowing] = await Promise.all([
+    fetchPlaceDetail(id),
+    fetchIsFollowingTarget("place", id),
+  ]);
 
   if (!place) {
     return (
@@ -39,6 +44,15 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
       place={place}
       initialReviews={reviews}
       renderedAtMs={renderedAtMs}
+      followSlot={
+        <FollowButton
+          targetType="place"
+          targetId={place.id}
+          label={place.name}
+          initialFollowing={isFollowing}
+          compact
+        />
+      }
     />
   );
 }

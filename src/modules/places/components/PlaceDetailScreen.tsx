@@ -31,10 +31,12 @@ export function PlaceDetailScreen({
   place,
   initialReviews,
   renderedAtMs,
+  followSlot,
 }: {
   place: PlaceRecord;
   initialReviews: PlaceReview[];
   renderedAtMs: number;
+  followSlot?: React.ReactNode;
 }) {
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
   const isPreview = !isSupabaseReady;
@@ -153,18 +155,21 @@ export function PlaceDetailScreen({
               </span>
             </p>
           </div>
-          <span
-            className={`text-[12px] font-medium ${
-              conf.isOutdated
-                ? "text-[var(--status-pending)]"
-                : place.isVerified
-                  ? "text-[var(--status-verified)]"
-                  : "text-[var(--text-soft)]"
-            }`}
-          >
-            {place.isVerified ? "Verified · " : ""}
-            {conf.label}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {followSlot}
+            <span
+              className={`text-[12px] font-medium ${
+                conf.isOutdated
+                  ? "text-[var(--status-pending)]"
+                  : place.isVerified
+                    ? "text-[var(--status-verified)]"
+                    : "text-[var(--text-soft)]"
+              }`}
+            >
+              {place.isVerified ? "Verified · " : ""}
+              {conf.label}
+            </span>
+          </div>
         </div>
       </div>
 

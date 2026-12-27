@@ -6,6 +6,8 @@ import { io } from "next/cache";
 import { CAMPUSES, DEFAULT_FEED_TAB, isSupabaseConfigured } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
+import { hasAnyFeedFollows, matchesForYouPost } from "@/modules/follow/follow-utils";
+import type { FollowLookupSets } from "@/modules/follow/types";
 import { loadPreviewProfile } from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
 import {
@@ -48,12 +50,14 @@ export function FeedScreen({
   faculties,
   departments,
   fareRangeLabel = "Fares: not enough votes yet",
+  followSets = { campuses: [], departments: [], levels: [], places: [], posts: [] },
 }: {
   serverPosts: FeedPost[];
   serverHomeCampusId: string | null;
   faculties: FacultyRecord[];
   departments: DepartmentRecord[];
   fareRangeLabel?: string;
+  followSets?: FollowLookupSets;
 }) {
   use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
@@ -95,17 +99,27 @@ export function FeedScreen({
 
   const todayCounts = useMemo(() => computeTodayCounts(allPosts), [allPosts]);
 
-  const visiblePosts = useMemo(
-    () =>
-      filterFeedPosts(shuffledPosts, {
-        tab: activeTab,
-        homeCampusId,
-        facultyId: facultyFilterId || null,
-        departmentId: deptFilterId || null,
-        searchQuery,
-      }),
-    [shuffledPosts, activeTab, homeCampusId, facultyFilterId, deptFilterId, searchQuery]
-  );
+  const visiblePosts = useMemo(() => {
+    const base = filterFeedPosts(shuffledPosts, {
+      tab: activeTab,
+      homeCampusId,
+      facultyId: facultyFilterId || null,
+      departmentId: deptFilterId || null,
+      searchQuery,
+    });
+    if (activeTab === "for-you") {
+      return base.filter((post) => matchesForYouPost(post, followSets));
+    }
+    return base;
+  }, [
+    shuffledPosts,
+    activeTab,
+    homeCampusId,
+    facultyFilterId,
+    deptFilterId,
+    searchQuery,
+    followSets,
+  ]);
 
   const tabs = useMemo(() => {
     const base = [{ id: "all", label: "All" }];
@@ -294,11 +308,19 @@ export function FeedScreen({
         )}
       </div>
 
-      {/* For you placeholder until Step 11 */}
-      {activeTab === "for-you" ? (
+      {/* Live For you tab (powered by Step 11 follows) */}
+      {activeTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
         <EmptyState
-          title="For you arrives in Step 11"
-          description="Follow departments, levels, campuses, places, and posts to personalize this tab once Step 11 is built."
+          title="Personalize your For you tab"
+          description="Follow campuses, departments, levels, places, and posts to see matching updates here."
+          action={
+            <Link
+              href="/notifications"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white"
+            >
+              Choose what to follow
+            </Link>
+          }
         />
       ) : visiblePosts.length === 0 ? (
         <EmptyState

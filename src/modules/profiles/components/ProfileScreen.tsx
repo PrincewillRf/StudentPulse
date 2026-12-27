@@ -48,12 +48,14 @@ export function ProfileScreen({
   initialDepartments,
   adminEntrySlot,
   moderatorEntrySlot,
+  followEntrySlot,
 }: {
   initialProfile: UserProfile | null;
   initialFaculties: FacultyRecord[];
   initialDepartments: DepartmentRecord[];
   adminEntrySlot?: React.ReactNode;
   moderatorEntrySlot?: React.ReactNode;
+  followEntrySlot?: React.ReactNode;
 }) {
   const { user, isLoading, isSupabaseReady } = useAuth();
   const [previewMode, setPreviewMode] = useState(false);
@@ -592,6 +594,7 @@ export function ProfileScreen({
         </>
       )}
 
+      {followEntrySlot ? <div>{followEntrySlot}</div> : null}
       {adminEntrySlot ? <div>{adminEntrySlot}</div> : null}
       {moderatorEntrySlot ? <div>{moderatorEntrySlot}</div> : null}
 

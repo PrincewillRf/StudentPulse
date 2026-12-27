@@ -7,6 +7,8 @@ import { PostDetailView } from "@/modules/feed/components/PostDetailView";
 import { fetchMyHomeCampusId } from "@/modules/profiles/profiles-service";
 import { fetchCommentsForPost } from "@/modules/comments/comments-service";
 import { CommentsSection } from "@/modules/comments/components/CommentsSection";
+import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
+import { FollowButton } from "@/modules/follow/components/FollowButton";
 
 export const metadata: Metadata = { title: "Post" };
 
@@ -16,10 +18,11 @@ async function PostDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [post, comments, homeCampusId] = await Promise.all([
+  const [post, comments, homeCampusId, isFollowing] = await Promise.all([
     fetchFeedPostById(id),
     fetchCommentsForPost(id),
     fetchMyHomeCampusId(),
+    fetchIsFollowingTarget("post", id),
   ]);
 
   return (
@@ -27,6 +30,17 @@ async function PostDetailContent({
       postId={id}
       serverPost={post}
       homeCampusId={homeCampusId}
+      followSlot={
+        post ? (
+          <FollowButton
+            targetType="post"
+            targetId={post.id}
+            label={post.body.slice(0, 60)}
+            initialFollowing={isFollowing}
+            compact
+          />
+        ) : null
+      }
       commentsSlot={
         <CommentsSection
           postId={id}

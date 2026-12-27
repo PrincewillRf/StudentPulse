@@ -20,9 +20,9 @@
 | Layout | Responsive tablet & desktop layout | Done | Sticky left sidebar (`DesktopSideNav`) on `md+`, fixed `BottomNav` kept on mobile (`< md`), wider `max-w-6xl` app frame, 2-column `TransportBoard` grid on `md+`, balanced centered layouts on auth/legal pages. |
 | Pilot | One campus, about 20 students | Not started | Next after Step 7 SQL + Permission Audit + Isolation Check |
 | 8 | Moderator screen: modules, admins, temporary access, audit log, undo | In progress | Built `/moderator`, `ModeratorScreen`, `0009_moderator_actions.sql` (fixed reserved keyword `current_role` → `user_role`, `c5a3add`), `verify_step8_moderator.sql`, `step8.test.ts`, Vercel deployed (`dpl_9zfJFUFiePMdip6s1Yqj3Ci2D3sf`). Pending: live test of all 5 tabs. |
-| 9 | Places and reviews | In progress | Built `/places`, `/places/new`, `/places/[id]`, `0010_places.sql`, `verify_step9_places.sql`, `step9.test.ts` (photos visible to guests, duplicate suggestions, `may be outdated`, 3-review threshold, no self-review). Pending: owner runs `0010_places.sql` in `studentpulse-dev` and verifies. |
-| 10 | Complaints with optional anonymity | In progress | Built `/complaints` (General & Fares tabs, +1 sorting with optimistic rollback, `My name / Anonymous` toggle with no extra note, admin status & escalation), `0011_complaints.sql`, `verify_step10_complaints.sql`, `step10.test.ts`, and wired logged anonymous author lookup into `/moderator`. Pending: owner runs `0011_complaints.sql` in `studentpulse-dev`. |
-| 11 | Follow, "For you", notifications | Not started | |
+| 9 | Places and reviews | Done | `0010_places.sql` applied & verified in `studentpulse-dev`; `/places`, `/places/new`, `/places/[id]` live on Vercel (`dpl_CyZ5dNv6Df5xBzPAiu74T8UWPYKn`). |
+| 10 | Complaints with optional anonymity | Done | `0011_complaints.sql` applied & verified in `studentpulse-dev`; `/complaints` and logged anonymous author lookup in `/moderator` live on Vercel. |
+| 11 | Follow, "For you", notifications | In progress | Built `0012_follow.sql`, `verify_step11_follow.sql`, `/notifications`, `FollowButton` on posts & places, live `"For you"` feed tab, unread badge on `/me`, `step11.test.ts`. Pending: owner runs `0012_follow.sql` in `studentpulse-dev`. |
 
 ## 3.2 Confirmed decisions & open items
 
@@ -46,7 +46,7 @@
 - **Supabase `studentpulse-dev` live & verified (26 Dec 2026):** Migrations `0001`–`0008` applied on `itsaklrnwybsyjfkdfja` (EU West 3, Postgres 17.11); owner confirmed `0008_audit_fixes.sql` + `verify_step8_audit_fixes.sql` done. `studentpulse-live` (`yerzggrcmjrqtcqiytsy`) remains untouched.
 - **Vercel public link live:** `https://studentpulse-sooty.vercel.app` (Vercel Authentication OFF). Ready to redeploy with responsive layout after Step 8 or immediately on request.
 - **Pre-pilot Audit decisions confirmed (26 Dec 2026):** Single-campus admins stay allowed to act on `All campuses` items and `transport` admins across all 6 routes (both audited so moderators can undo changes in Step 8); duplicate root `run_all_0001_to_0006.sql` deleted.
-- **Next owner actions:** Run `0010_places.sql` (if not yet run) and `0011_complaints.sql` (+ verify scripts) in `studentpulse-dev`, test live, add a second backup moderator account + enable 2FA before adding other admins, and set Supabase Auth Redirect URLs for password recovery.
+- **Next owner actions:** Run `0012_follow.sql` (then `verify_step11_follow.sql`) in `studentpulse-dev`, test `"For you"` & `/notifications` live, buy & move to **`studentpulse.ng`**, seed 15–20 places per campus, add a second backup moderator + enable 2FA, and complete legal review before switching to `studentpulse-live`.
 - *(Optional)* Revoke the temporary automation bypass secret created during CLI checks under Vercel → Project Settings → Deployment Protection.
 
 ## 3.3 Session log
@@ -54,4 +54,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 27 Dec 2026 | Antigravity (Gemini) | Recorded `studentpulse.ng` custom domain reminder. Built Step 10 Complaints (`0011_complaints.sql`, `verify_step10_complaints.sql`, `/complaints`, `step10.test.ts`) with optional anonymity, `+1` sorting/rollback, `Fares` tab via `transport` interface, and logged anonymous author lookup wired into `/moderator`. | Run `0011_complaints.sql` in `studentpulse-dev`, verify live, then continue to Step 11 (Follow, For you, notifications) |
+| 27 Dec 2026 | Antigravity (Gemini) | Owner verified `0010_places.sql` & `0011_complaints.sql` on `studentpulse-dev` (idempotent policy fix `fa0584f`). Built final v1 module — Step 11 Follow, "For you", & notifications (`0012_follow.sql`, `/notifications`, `FollowButton`, live `"For you"` tab, unread badge on `/me`, `step11.test.ts`). | Run `0012_follow.sql` in `studentpulse-dev`, test end-to-end, seed places, buy `studentpulse.ng`, run Pilot! |

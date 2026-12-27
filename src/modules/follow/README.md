@@ -1,28 +1,40 @@
 # Module: `follow`
 
-> **Status:** Scaffold only (planned for Step 11 (Follow, For you, notifications)).
+> **Status:** Step 11 (Follow, "For you", and notifications) built. Run `supabase/migrations/0012_follow.sql` (and `supabase/verify_step11_follow.sql`) in your **dev** Supabase SQL Editor after `0001`–`0011`.
 
 ## What it does
-Follow/unfollow departments, levels, campuses, places, and posts (never individual students). Powers 'For you' feed and in-app notifications.
+- Logged-in students can follow or unfollow **departments**, **levels** (`100L–500L`), **campuses**, **places**, and **posts** — **never individual students** (enforced by a Postgres `CHECK` constraint).
+- Powers the live **“For you”** tab on the Feed (`/`) using `fetchMyFollowLookupSets()` + `matchesForYouPost()`.
+- In-app **Following & notifications** screen (`/notifications`) linked from `/me` with an unread count badge; supports marking single or all notifications as read.
+- Reusable **`FollowButton`** (optimistic toggle with rollback; guest login prompt) wired into **Post detail (`/posts/[id]`)** and **Place detail (`/places/[id]`)**.
+
+## Files in this module
+- `types.ts` — `FOLLOW_TARGET_TYPES`, `FollowRecord`, `NotificationRecord`, `FollowLookupSets`.
+- `follow-utils.ts` — target validation, lookup-set builder, `matchesForYouPost()`, unread counter, safe relative link validator.
+- `follow-service.ts` — parameterized reads (`follow_follows`, `follow_notifications`, unread count).
+- `follow-actions.ts` — Server Actions calling `follow_toggle`, `follow_mark_notification_read`, and `follow_mark_all_notifications_read`.
+- `preview-store.ts` — sample data used solely when `.env.local` is absent.
+- `components/` — `FollowButton`, `NotificationsScreen`.
+- `step11.test.ts` — Vitest unit tests.
 
 ## Data it owns
-follow_follows, follow_notifications
+- `follow_follows` (unique per `user_id`, `target_type`, `target_id`)
+- `follow_notifications` (`link_path` restricted to relative `/...` paths)
 
 ## Contract
-- **Offers other modules:** Followed target IDs for Feed 'For you'; notification creation/read interface.
-- **Needs from core / other modules:** core (session, roles, module switch).
-- **Tables owned:** follow_follows, follow_notifications
+- **Offers other modules:** `fetchMyFollowLookupSets()`, `fetchIsFollowingTarget()`, `fetchUnreadNotificationCount()`, `hasAnyFeedFollows()`, `matchesForYouPost()`, `FollowButton`, `NotificationsScreen`. In SQL: `follow_create_notification()` (internal server/RPC use only).
+- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_module_enabled('follow')`, `CAMPUSES`, `useAuth()`), `profiles` (`fetchActiveDepartments()`).
+- **Tables owned:** `follow_follows`, `follow_notifications`.
 
 *(Changing this contract requires the owner's explicit approval.)*
 
 ## Who can use it
-Students, Admins, Moderators (own follows and notifications only). Guests: none.
+Students, Admins, Moderators (own follows and notifications only). Guests have no follows or notifications.
 
 ## Security & isolation notes
-- Never reach into another module's files or database tables directly.
-- Enforce permissions in Supabase RLS, not only in screens.
-- Parameterize all queries — never concatenate user input into SQL strings.
-- Never permanently delete records from non-moderator roles (soft delete only).
+- RLS enabled on both tables (`SELECT` strictly own row only); direct `INSERT`/`UPDATE`/`DELETE` revoked.
+- `follow_create_notification()` is revoked from `PUBLIC`, `anon`, and `authenticated` so users cannot spam fake notifications.
+- `link_path` validates `^/[^/]` in both SQL and TypeScript to prevent open redirects or `javascript:` URLs.
 
 ## How to extend
-Keep new logic, UI components, data access helpers, and Vitest tests inside `src/modules/follow/`. Update this README and contract whenever behavior or interfaces change.
+Keep new follow/notification logic, UI components, data helpers, and Vitest tests inside `src/modules/follow/`. Update this README and contract whenever behavior or interfaces change.
