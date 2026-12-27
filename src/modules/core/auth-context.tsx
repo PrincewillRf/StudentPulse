@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -9,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { createSupabaseBrowserClient } from "./supabase-browser";
 import { LoginPromptSheet } from "./components/LoginPromptSheet";
 
@@ -29,9 +31,26 @@ interface AuthContextValue {
   requireAuth: (actionLabel: string) => boolean;
   openLoginPrompt: (actionLabel: string) => void;
   closeLoginPrompt: () => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Isolated inside <Suspense fallback={null}> so usePathname() never blocks
+ * Next.js 16 Cache Components prerendering on dynamic routes.
+ */
+function PathnameAuthSync({
+  onPathChange,
+}: {
+  onPathChange: () => void;
+}) {
+  const pathname = usePathname();
+  useEffect(() => {
+    onPathChange();
+  }, [pathname, onPathChange]);
+  return null;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
@@ -42,44 +61,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     returnTo: string;
   } | null>(null);
 
+  const syncUser = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      // Read the cookie immediately so soft redirects after signInAction /
+      // signOutAction update the UI without a race or stale login prompt.
+      const { data: sessionData } = await supabase.auth.getSession();
+      const sessionUser = sessionData.session?.user;
+      if (!sessionUser?.email) {
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+      setUser({ id: sessionUser.id, email: sessionUser.email });
+      setIsLoading(false);
+
+      // Confirm with the Auth server in the background.
+      const { data: userData, error } = await supabase.auth.getUser();
+      if (error || !userData.user?.email) {
+        setUser(null);
+      } else {
+        setUser({ id: userData.user.id, email: userData.user.email });
+      }
+    } catch {
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [supabase]);
+
+  const handlePathChange = useCallback(() => {
+    if (!supabase) return;
+    void syncUser();
+  }, [supabase, syncUser]);
+
   useEffect(() => {
     if (!supabase) return;
 
-    let active = true;
-
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (!active) return;
-        setUser(
-          data.user && data.user.email
-            ? { id: data.user.id, email: data.user.email }
-            : null
-        );
-        setIsLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setUser(null);
-        setIsLoading(false);
-      });
-
     const { data: subscription } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        if (!active) return;
         setUser(
           session?.user && session.user.email
             ? { id: session.user.id, email: session.user.email }
             : null
         );
+        setIsLoading(false);
       }
     );
 
-    return () => {
-      active = false;
-      subscription.subscription.unsubscribe();
+    const handleFocus = () => {
+      void syncUser();
     };
-  }, [supabase]);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      subscription.subscription.unsubscribe();
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [supabase, syncUser]);
 
   const openLoginPrompt = useCallback((actionLabel: string) => {
     const currentPath =
@@ -110,12 +149,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requireAuth,
       openLoginPrompt,
       closeLoginPrompt,
+      refreshUser: syncUser,
     }),
-    [user, isLoading, supabase, requireAuth, openLoginPrompt, closeLoginPrompt]
+    [user, isLoading, supabase, requireAuth, openLoginPrompt, closeLoginPrompt, syncUser]
   );
 
   return (
     <AuthContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <PathnameAuthSync onPathChange={handlePathChange} />
+      </Suspense>
       {children}
       <LoginPromptSheet
         isOpen={promptState !== null}

@@ -54,4 +54,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 27 Dec 2026 | Antigravity (Gemini) | Owner verified `0010_places.sql` & `0011_complaints.sql` on `studentpulse-dev` (idempotent policy fix `fa0584f`). Built final v1 module — Step 11 Follow, "For you", & notifications (`88ad3d9`, Vercel `dpl_EnLc6JyUgAHajS3sPBudbB5dg2Xw`). Wired `/me/posts`, `/me/saved`, and `SaveButton` on posts/places to replace the leftover `"Coming in Step 4"` labels on `/me`. | Run `0012_follow.sql` in `studentpulse-dev`, test end-to-end, seed places, buy `studentpulse.ng`, run Pilot! |
+| 27 Dec 2026 | Antigravity (Gemini) | Fixed stale client `AuthProvider` state after server-side login/logout redirects by re-syncing Supabase session on route change and window focus (inside `<Suspense fallback={null}>` for Next.js 16 prerendering). | Test live login → interact on `/complaints` & posts, run `0012_follow.sql` if pending, seed places, buy `studentpulse.ng` |
