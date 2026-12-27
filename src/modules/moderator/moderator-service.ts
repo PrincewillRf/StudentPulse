@@ -3,6 +3,7 @@ import { fetchMyRole } from "@/modules/core/core-service";
 import type { TempGrantDurationHours, TempGrantStatus } from "@/modules/core/types";
 import {
   AUDIT_PAGE_SIZE,
+  type EscalatedComplaintRow,
   type ModeratorAdminRow,
   type ModeratorAuditRow,
   type ModeratorModuleRow,
@@ -139,16 +140,47 @@ export async function fetchModeratorAuditLog(filters?: {
 }
 
 export async function fetchPurgePreviewCounts(): Promise<PurgePreviewCounts> {
+  const empty: PurgePreviewCounts = {
+    posts: 0,
+    comments: 0,
+    fareComplaints: 0,
+    places: 0,
+    reviews: 0,
+    complaints: 0,
+  };
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return { posts: 0, comments: 0, fareComplaints: 0 };
+  if (!supabase) return empty;
 
   const { data, error } = await supabase.rpc("moderator_preview_purge_old_content");
-  if (error || !data) return { posts: 0, comments: 0, fareComplaints: 0 };
+  if (error || !data) return empty;
 
   const obj = data as Record<string, unknown>;
   return {
     posts: Number(obj.posts ?? 0),
     comments: Number(obj.comments ?? 0),
     fareComplaints: Number(obj.fare_complaints ?? 0),
+    places: Number(obj.places ?? 0),
+    reviews: Number(obj.reviews ?? 0),
+    complaints: Number(obj.complaints ?? 0),
   };
+}
+
+export async function fetchEscalatedComplaints(): Promise<EscalatedComplaintRow[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.rpc("moderator_list_escalated_complaints");
+  if (error || !data) return [];
+
+  return (data as Record<string, unknown>[]).map((row) => ({
+    complaintId: String(row.complaint_id),
+    campusId: String(row.campus_id),
+    category: String(row.category ?? "Other"),
+    body: String(row.body ?? ""),
+    isAnonymous: Boolean(row.is_anonymous),
+    status: String(row.status ?? "open"),
+    escalationNote: row.escalation_note ? String(row.escalation_note) : null,
+    escalatedAt: row.escalated_at ? String(row.escalated_at) : null,
+    removedAt: row.removed_at ? String(row.removed_at) : null,
+  }));
 }

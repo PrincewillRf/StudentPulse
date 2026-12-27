@@ -75,6 +75,8 @@ describe("Step 8 moderator utils", () => {
         posts: 0,
         comments: 0,
         fareComplaints: 0,
+        places: 0,
+        complaints: 0,
         nameEdits: 0,
         total: 0,
       })
@@ -85,6 +87,8 @@ describe("Step 8 moderator utils", () => {
         posts: 2,
         comments: 1,
         fareComplaints: 1,
+        places: 0,
+        complaints: 0,
         nameEdits: 3,
         total: 7,
       })

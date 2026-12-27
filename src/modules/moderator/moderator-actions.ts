@@ -255,6 +255,8 @@ export async function previewRollbackAction(input: {
       posts: Number(obj.posts ?? 0),
       comments: Number(obj.comments ?? 0),
       fareComplaints: Number(obj.fare_complaints ?? 0),
+      places: Number(obj.places ?? 0),
+      complaints: Number(obj.complaints ?? 0),
       nameEdits: Number(obj.name_edits ?? 0),
       total: Number(obj.total ?? 0),
     },
@@ -337,6 +339,9 @@ export async function purgeOldContentAction(
       posts: Number(obj.posts ?? 0),
       comments: Number(obj.comments ?? 0),
       fareComplaints: Number(obj.fare_complaints ?? 0),
+      places: Number(obj.places ?? 0),
+      reviews: Number(obj.reviews ?? 0),
+      complaints: Number(obj.complaints ?? 0),
     },
   };
 }

@@ -40,6 +40,39 @@ export async function resolveReportAction(input: {
 
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/places");
+  revalidatePath("/complaints");
+  return { ok: true };
+}
+
+/**
+ * Submits a temporary privilege request to the moderator (respects 3/day & 20/week trigger).
+ */
+export async function requestTempPrivilegeAction(input: {
+  privilege: string;
+  reason: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const privilege = input.privilege.trim();
+  const reason = input.reason.trim();
+  if (!privilege) return { ok: false, message: "Pick a privilege to request." };
+  if (reason.length < 5 || reason.length > 500) {
+    return { ok: false, message: "Explain why you need it (5 to 500 characters)." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { error } = await supabase.rpc("admin_request_temp_privilege", {
+    p_privilege: privilege,
+    p_reason: reason,
+  });
+
+  if (error) {
+    return { ok: false, message: error.message || "Could not submit request." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/moderator");
   return { ok: true };
 }
 

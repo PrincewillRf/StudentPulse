@@ -40,6 +40,7 @@ import {
 } from "../preview-store";
 import {
   AUDIT_PAGE_SIZE,
+  type EscalatedComplaintRow,
   type ModeratorAdminRow,
   type ModeratorAuditRow,
   type ModeratorModuleRow,
@@ -101,6 +102,7 @@ export function ModeratorScreen({
   serverAdmins,
   serverGrants,
   serverAudit,
+  serverEscalatedComplaints,
   serverPurgePreview,
 }: {
   isModerator: boolean;
@@ -109,6 +111,7 @@ export function ModeratorScreen({
   serverAdmins: ModeratorAdminRow[];
   serverGrants: ModeratorTempGrantRow[];
   serverAudit: ModeratorAuditRow[];
+  serverEscalatedComplaints: EscalatedComplaintRow[];
   serverPurgePreview: PurgePreviewCounts;
 }) {
   use(io());
@@ -395,7 +398,15 @@ export function ModeratorScreen({
     setFeedback(null);
     const sinceIso = `${rollbackDate}T00:00:00Z`;
     if (isPreview) {
-      setRollbackPreview({ posts: 1, comments: 0, fareComplaints: 0, nameEdits: 0, total: 1 });
+      setRollbackPreview({
+        posts: 1,
+        comments: 0,
+        fareComplaints: 0,
+        places: 0,
+        complaints: 0,
+        nameEdits: 0,
+        total: 1,
+      });
       return;
     }
 
@@ -574,10 +585,17 @@ export function ModeratorScreen({
     setBusyId(null);
     if (!res.ok) return showError(res.message);
 
-    setPurgePreview({ posts: 0, comments: 0, fareComplaints: 0 });
+    setPurgePreview({
+      posts: 0,
+      comments: 0,
+      fareComplaints: 0,
+      places: 0,
+      reviews: 0,
+      complaints: 0,
+    });
     setPurgeConfirmText("");
     showOk(
-      `Purged ${res.counts.posts} posts, ${res.counts.comments} comments, and ${res.counts.fareComplaints} fare complaints older than 30 days.`
+      `Purged ${res.counts.posts} posts, ${res.counts.comments} comments, ${res.counts.fareComplaints} fare complaints, ${res.counts.places} places, ${res.counts.reviews} reviews, and ${res.counts.complaints} complaints older than 30 days.`
     );
   };
 
@@ -1254,6 +1272,9 @@ export function ModeratorScreen({
                 <li>Posts eligible: <strong>{purgePreview.posts}</strong></li>
                 <li>Comments eligible: <strong>{purgePreview.comments}</strong></li>
                 <li>Fare complaints eligible: <strong>{purgePreview.fareComplaints}</strong></li>
+                <li>Places eligible: <strong>{purgePreview.places}</strong></li>
+                <li>Place reviews eligible: <strong>{purgePreview.reviews}</strong></li>
+                <li>General complaints eligible: <strong>{purgePreview.complaints}</strong></li>
               </ul>
               <input
                 type="text"
@@ -1270,6 +1291,61 @@ export function ModeratorScreen({
               >
                 Purge content older than 30 days
               </button>
+            </div>
+
+            <div className="space-y-3 rounded-[10px] border border-[var(--line)] p-4 md:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[var(--text)]">
+                    Escalated complaints ({serverEscalatedComplaints.length})
+                  </h2>
+                  <p className="text-[12px] text-[var(--text-soft)]">
+                    Complaints where an admin tapped &ldquo;Ask moderator to act&rdquo;. Anonymous identities stay hidden until you submit a logged lookup below.
+                  </p>
+                </div>
+                <Link
+                  href="/complaints"
+                  className="text-[13px] font-medium text-[var(--brand-primary)] underline"
+                >
+                  Open Complaints
+                </Link>
+              </div>
+
+              {serverEscalatedComplaints.length === 0 ? (
+                <p className="text-[13px] text-[var(--text-soft)]">
+                  No escalated complaints right now.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--line)] rounded-[8px] border border-[var(--line)]">
+                  {serverEscalatedComplaints.map((c) => (
+                    <li key={c.complaintId} className="space-y-1.5 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-soft)]">
+                        <span>
+                          <strong className="text-[var(--text)]">{c.category}</strong> · {c.campusId} ·{" "}
+                          {c.isAnonymous ? "Anonymous" : "Named"} · {c.status}
+                          {c.removedAt ? " · Hidden" : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAnonComplaintId(c.complaintId);
+                            setAnonResult(null);
+                          }}
+                          className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--line)] px-2.5 text-[12px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
+                        >
+                          Use ID for lookup
+                        </button>
+                      </div>
+                      <p className="text-[14px] text-[var(--text)]">{c.body}</p>
+                      {c.escalationNote ? (
+                        <p className="text-[12px] text-[var(--status-pending)]">
+                          Admin note: {c.escalationNote}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <form onSubmit={handleAnonLookup} className="space-y-3 rounded-[10px] border border-[var(--line)] p-4 md:col-span-2">

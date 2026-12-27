@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
 import {
+  fetchEscalatedComplaints,
   fetchModeratorAdmins,
   fetchModeratorAuditLog,
   fetchModeratorModules,
@@ -31,18 +32,28 @@ async function ModeratorContent() {
         serverAdmins={[]}
         serverGrants={[]}
         serverAudit={[]}
-        serverPurgePreview={{ posts: 0, comments: 0, fareComplaints: 0 }}
+        serverEscalatedComplaints={[]}
+        serverPurgePreview={{
+          posts: 0,
+          comments: 0,
+          fareComplaints: 0,
+          places: 0,
+          reviews: 0,
+          complaints: 0,
+        }}
       />
     );
   }
 
-  const [modules, admins, grants, audit, purgePreview] = await Promise.all([
-    fetchModeratorModules(),
-    fetchModeratorAdmins(),
-    fetchModeratorTempGrants(),
-    fetchModeratorAuditLog({ limit: AUDIT_PAGE_SIZE, offset: 0 }),
-    fetchPurgePreviewCounts(),
-  ]);
+  const [modules, admins, grants, audit, escalatedComplaints, purgePreview] =
+    await Promise.all([
+      fetchModeratorModules(),
+      fetchModeratorAdmins(),
+      fetchModeratorTempGrants(),
+      fetchModeratorAuditLog({ limit: AUDIT_PAGE_SIZE, offset: 0 }),
+      fetchEscalatedComplaints(),
+      fetchPurgePreviewCounts(),
+    ]);
 
   return (
     <ModeratorScreen
@@ -52,6 +63,7 @@ async function ModeratorContent() {
       serverAdmins={admins}
       serverGrants={grants}
       serverAudit={audit}
+      serverEscalatedComplaints={escalatedComplaints}
       serverPurgePreview={purgePreview}
     />
   );

@@ -10,6 +10,7 @@ import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
 import { FollowButton } from "@/modules/follow/components/FollowButton";
 import { fetchIsItemSaved } from "@/modules/profiles/profiles-service";
 import { SaveButton } from "@/modules/profiles/components/SaveButton";
+import { fetchAdminSessionInfo } from "@/modules/admin/admin-service";
 
 export const metadata: Metadata = { title: "Place details" };
 
@@ -17,10 +18,11 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
   await io();
   const { id } = await params;
   const renderedAtMs = getPlacesTimestampMs();
-  const [{ place, reviews }, isFollowing, isSaved] = await Promise.all([
+  const [{ place, reviews }, isFollowing, isSaved, adminScope] = await Promise.all([
     fetchPlaceDetail(id),
     fetchIsFollowingTarget("place", id),
     fetchIsItemSaved("place", id),
+    fetchAdminSessionInfo(),
   ]);
 
   if (!place) {
@@ -42,11 +44,19 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
     );
   }
 
+  const canVerifyPlace = Boolean(
+    adminScope &&
+      (adminScope.role === "moderator" ||
+        (adminScope.modules.includes("places") &&
+          adminScope.campuses.includes(place.campusId)))
+  );
+
   return (
     <PlaceDetailScreen
       place={place}
       initialReviews={reviews}
       renderedAtMs={renderedAtMs}
+      canVerifyPlace={canVerifyPlace}
       followSlot={
         <div className="flex items-center gap-1.5">
           <SaveButton targetType="place" targetId={place.id} initialSaved={isSaved} compact />

@@ -2,7 +2,7 @@ import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { fetchMyAdminScope, fetchMyRole } from "@/modules/core/core-service";
 import { fetchDisputedNotices } from "@/modules/feed/feed-service";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
-import type { ReportReason } from "@/modules/reports/types";
+import type { ReportReason, ReportTargetType } from "@/modules/reports/types";
 import type { AdminReportQueueItem, AdminScopeBannerInfo } from "./types";
 
 /**
@@ -54,7 +54,7 @@ export async function fetchAdminOpenReports(): Promise<AdminReportQueueItem[]> {
 
   return (data as Array<{
     report_id: string;
-    target_type: "post" | "comment";
+    target_type: ReportTargetType;
     target_id: string;
     campus_id: string | null;
     reason: ReportReason;

@@ -48,6 +48,12 @@ export function formatRollbackSummary(counts: RollbackPreviewCounts): string {
   if (counts.fareComplaints > 0) {
     parts.push(`${counts.fareComplaints} fare ${counts.fareComplaints === 1 ? "complaint" : "complaints"}`);
   }
+  if (counts.places > 0) {
+    parts.push(`${counts.places} ${counts.places === 1 ? "place/review" : "places/reviews"}`);
+  }
+  if (counts.complaints > 0) {
+    parts.push(`${counts.complaints} ${counts.complaints === 1 ? "complaint" : "complaints"}`);
+  }
   if (counts.nameEdits > 0) {
     parts.push(`${counts.nameEdits} name ${counts.nameEdits === 1 ? "edit" : "edits"}`);
   }

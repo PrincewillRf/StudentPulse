@@ -104,3 +104,27 @@ export async function submitPlaceCheckAction(input: {
   revalidatePath("/places");
   return { ok: true };
 }
+
+/**
+ * Verifies or unverifies a place (scoped admin or moderator; audited in Postgres).
+ */
+export async function setPlaceVerifiedAction(input: {
+  placeId: string;
+  verified: boolean;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { error } = await supabase.rpc("places_admin_set_verified", {
+    p_place_id: input.placeId,
+    p_verified: Boolean(input.verified),
+  });
+
+  if (error) {
+    return { ok: false, message: error.message || "Could not update verification status." };
+  }
+
+  revalidatePath(`/places/${input.placeId}`);
+  revalidatePath("/places");
+  return { ok: true };
+}

@@ -17,6 +17,7 @@ import {
   hideDisputedNoticeAction,
   mergeNameRecordsAction,
   renameNameRecordAction,
+  requestTempPrivilegeAction,
   resolveReportAction,
 } from "../admin-actions";
 import {
@@ -31,7 +32,20 @@ import {
 } from "../preview-store";
 import type { AdminReportQueueItem, AdminScopeBannerInfo } from "../types";
 
-type AdminTab = "queue" | "names";
+type AdminTab = "queue" | "names" | "request";
+
+const TEMP_PRIVILEGE_OPTIONS = [
+  { value: "send_password_reset", label: "Send password reset link to a student" },
+  { value: "cross_campus_review", label: "Temporary cross-campus review access" },
+  { value: "bulk_name_cleanup", label: "Bulk faculty/department name cleanup" },
+] as const;
+
+function getReportTargetHref(item: AdminReportQueueItem): string | null {
+  if (item.targetType === "post") return `/posts/${item.targetId}`;
+  if (item.targetType === "place") return `/places/${item.targetId}`;
+  if (item.targetType === "complaint") return `/complaints`;
+  return null;
+}
 
 /**
  * Step 6 Minimal Admin console:
@@ -85,6 +99,10 @@ export function AdminScreen({
   const [renameText, setRenameText] = useState<string>("");
   const [mergeSourceId, setMergeSourceId] = useState<string>("");
   const [mergeTargetId, setMergeTargetId] = useState<string>("");
+
+  // Temporary privilege request state (admins only)
+  const [reqPrivilege, setReqPrivilege] = useState<string>(TEMP_PRIVILEGE_OPTIONS[0].value);
+  const [reqReason, setReqReason] = useState<string>("");
 
   const scopedReports = useMemo(
     () => (effectiveScope ? filterByAdminCampusScope(reports, effectiveScope) : []),
@@ -340,10 +358,16 @@ export function AdminScreen({
         className="flex border-b border-[var(--line)] px-2"
       >
         {(
-          [
-            { id: "queue", label: `Queue (${totalQueueCount})` },
-            { id: "names", label: "Names" },
-          ] as const
+          effectiveScope.role === "admin"
+            ? ([
+                { id: "queue", label: `Queue (${totalQueueCount})` },
+                { id: "names", label: "Names" },
+                { id: "request", label: "Request access" },
+              ] as const)
+            : ([
+                { id: "queue", label: `Queue (${totalQueueCount})` },
+                { id: "names", label: "Names" },
+              ] as const)
         ).map((t) => {
           const active = tab === t.id;
           return (
@@ -435,6 +459,14 @@ export function AdminScreen({
                       <p className="text-[15px] text-[var(--text)]">
                         {item.previewText ?? "(No text preview)"}
                       </p>
+                      {getReportTargetHref(item) ? (
+                        <Link
+                          href={getReportTargetHref(item) as string}
+                          className="inline-flex text-[13px] font-medium text-[var(--brand-primary)] underline"
+                        >
+                          Open {item.targetType}
+                        </Link>
+                      ) : null}
                       {item.note ? (
                         <p className="text-[12px] text-[var(--text-soft)]">
                           Reporter note: {item.note}
@@ -563,6 +595,69 @@ export function AdminScreen({
             })}
           </ul>
         )
+      ) : tab === "request" ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setStatusMsg(null);
+            if (isPreview) {
+              setReqReason("");
+              setStatusMsg({ kind: "ok", text: "Temporary privilege request sent (preview)." });
+              return;
+            }
+            setIsBusy(true);
+            const res = await requestTempPrivilegeAction({
+              privilege: reqPrivilege,
+              reason: reqReason,
+            });
+            setIsBusy(false);
+            if (!res.ok) {
+              setStatusMsg({ kind: "error", text: res.message });
+              return;
+            }
+            setReqReason("");
+            setStatusMsg({ kind: "ok", text: "Request sent to the moderator for approval." });
+          }}
+          className="space-y-4 px-4 py-4"
+        >
+          <div className="space-y-3 rounded-[12px] border border-[var(--line)] p-4">
+            <h2 className="text-[16px] font-semibold text-[var(--text)]">
+              Request temporary privilege
+            </h2>
+            <p className="text-[12px] text-[var(--text-soft)]">
+              Limit: 3 requests per day and 20 per week (denied requests count). Approved access expires automatically.
+            </p>
+            <select
+              aria-label="Privilege"
+              value={reqPrivilege}
+              onChange={(e) => setReqPrivilege(e.target.value)}
+              className="block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px]"
+            >
+              {TEMP_PRIVILEGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <textarea
+              required
+              rows={3}
+              minLength={5}
+              maxLength={500}
+              value={reqReason}
+              onChange={(e) => setReqReason(e.target.value)}
+              placeholder="Explain why you need this temporary privilege..."
+              className="block w-full rounded-[8px] border border-[var(--line)] px-3 py-2 text-[15px]"
+            />
+            <button
+              type="submit"
+              disabled={isBusy}
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white disabled:opacity-60"
+            >
+              Send request to moderator
+            </button>
+          </div>
+        </form>
       ) : (
         <div className="space-y-6 px-4 py-4">
           <div className="flex gap-2">

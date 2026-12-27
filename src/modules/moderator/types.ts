@@ -67,6 +67,8 @@ export interface RollbackPreviewCounts {
   posts: number;
   comments: number;
   fareComplaints: number;
+  places: number;
+  complaints: number;
   nameEdits: number;
   total: number;
 }
@@ -75,6 +77,21 @@ export interface PurgePreviewCounts {
   posts: number;
   comments: number;
   fareComplaints: number;
+  places: number;
+  reviews: number;
+  complaints: number;
+}
+
+export interface EscalatedComplaintRow {
+  complaintId: string;
+  campusId: string;
+  category: string;
+  body: string;
+  isAnonymous: boolean;
+  status: string;
+  escalationNote: string | null;
+  escalatedAt: string | null;
+  removedAt: string | null;
 }
 
 export interface PrivateLookupResult {

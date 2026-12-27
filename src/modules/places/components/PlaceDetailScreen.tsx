@@ -6,6 +6,7 @@ import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import {
+  setPlaceVerifiedAction,
   submitPlaceCheckAction,
   submitPlaceReviewAction,
 } from "../places-actions";
@@ -32,16 +33,19 @@ export function PlaceDetailScreen({
   initialReviews,
   renderedAtMs,
   followSlot,
+  canVerifyPlace = false,
 }: {
   place: PlaceRecord;
   initialReviews: PlaceReview[];
   renderedAtMs: number;
   followSlot?: React.ReactNode;
+  canVerifyPlace?: boolean;
 }) {
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
   const isPreview = !isSupabaseReady;
 
   const [reviews, setReviews] = useState<PlaceReview[]>(initialReviews);
+  const [isVerified, setIsVerified] = useState<boolean>(place.isVerified);
   const [rating, setRating] = useState<number>(5);
   const [comment, setComment] = useState<string>("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -122,6 +126,20 @@ export function PlaceDetailScreen({
     setFeedback({ kind: "ok", text: "Your review has been saved." });
   };
 
+  const handleToggleVerify = async () => {
+    setFeedback(null);
+    const nextVerified = !isVerified;
+    setBusy("verify");
+    const res = await setPlaceVerifiedAction({ placeId: place.id, verified: nextVerified });
+    setBusy(null);
+    if (!res.ok) return setFeedback({ kind: "error", text: res.message });
+    setIsVerified(nextVerified);
+    setFeedback({
+      kind: "ok",
+      text: nextVerified ? "Place verified and logged." : "Verification removed and logged.",
+    });
+  };
+
   const safeMapUrl = place.mapUrl && isValidHttpUrl(place.mapUrl) ? place.mapUrl : null;
   const safePhone = place.phoneNumber && isSafeTelNumber(place.phoneNumber) ? place.phoneNumber : null;
 
@@ -161,12 +179,12 @@ export function PlaceDetailScreen({
               className={`text-[12px] font-medium ${
                 conf.isOutdated
                   ? "text-[var(--status-pending)]"
-                  : place.isVerified
+                  : isVerified
                     ? "text-[var(--status-verified)]"
                     : "text-[var(--text-soft)]"
               }`}
             >
-              {place.isVerified ? "Verified · " : ""}
+              {isVerified ? "Verified · " : ""}
               {conf.label}
             </span>
           </div>
@@ -230,6 +248,16 @@ export function PlaceDetailScreen({
             >
               Changed
             </button>
+            {canVerifyPlace ? (
+              <button
+                type="button"
+                onClick={handleToggleVerify}
+                disabled={busy === "verify"}
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-[var(--brand-primary)] px-4 text-[14px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)] disabled:opacity-50"
+              >
+                {isVerified ? "Unverify" : "Verify place"}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {

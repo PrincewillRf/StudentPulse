@@ -1,4 +1,4 @@
-import type { ReportReason } from "@/modules/reports/types";
+import type { ReportReason, ReportTargetType } from "@/modules/reports/types";
 
 /**
  * Types owned by the admin module (UI shell & orchestration only).
@@ -7,7 +7,7 @@ import type { ReportReason } from "@/modules/reports/types";
 
 export interface AdminReportQueueItem {
   reportId: string;
-  targetType: "post" | "comment";
+  targetType: ReportTargetType;
   targetId: string;
   campusId: string | null;
   reason: ReportReason;
