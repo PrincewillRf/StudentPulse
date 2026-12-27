@@ -6,6 +6,8 @@ import {
   type CampusRecord,
   type ModuleRecord,
   type RoleRecord,
+  type TempGrantDurationHours,
+  type TempGrantStatus,
 } from "./types";
 
 /**
@@ -176,4 +178,52 @@ export async function submitTempPrivilegeRequest(input: {
   }
 
   return { ok: true };
+}
+
+export interface OwnTempGrantRecord {
+  id: string;
+  privilege: string;
+  reason: string;
+  status: TempGrantStatus;
+  durationHours: TempGrantDurationHours | null;
+  expiresAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+/**
+ * Fetches the signed-in admin's own temporary privilege requests & grants.
+ * Strictly scoped to the caller by RLS on core_temp_grants.
+ */
+export async function fetchMyTempGrants(limit = 25): Promise<OwnTempGrantRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return [];
+
+  const safeLimit = Math.max(1, Math.min(limit, 50));
+  const { data, error } = await supabase
+    .from("core_temp_grants")
+    .select(
+      "id, privilege, reason, status, duration_hours, expires_at, review_note, created_at"
+    )
+    .eq("admin_id", userData.user.id)
+    .order("created_at", { ascending: false })
+    .limit(safeLimit);
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    privilege: row.privilege,
+    reason: row.reason,
+    status: row.status as TempGrantStatus,
+    durationHours: row.duration_hours
+      ? (Number(row.duration_hours) as TempGrantDurationHours)
+      : null,
+    expiresAt: row.expires_at,
+    reviewNote: row.review_note,
+    createdAt: row.created_at,
+  }));
 }

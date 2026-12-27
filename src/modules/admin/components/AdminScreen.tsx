@@ -133,6 +133,11 @@ export function AdminScreen({
   const [reqPrivilege, setReqPrivilege] = useState<string>(TEMP_PRIVILEGE_OPTIONS[0].value);
   const [reqReason, setReqReason] = useState<string>("");
   const [resetEmail, setResetEmail] = useState<string>("");
+  const [resetFeedback, setResetFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   const activeTempGrants = useMemo(
     () =>
@@ -730,26 +735,45 @@ export function AdminScreen({
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setStatusMsg(null);
+                  setResetFeedback(null);
+                  const clean = resetEmail.trim();
+                  if (!clean || !clean.includes("@")) {
+                    setResetFeedback({
+                      kind: "error",
+                      text: "Enter a valid student email address.",
+                    });
+                    return;
+                  }
                   if (isPreview) {
                     setResetEmail("");
-                    setStatusMsg({
+                    setResetFeedback({
                       kind: "ok",
                       text: "Password reset link sent (preview).",
                     });
                     return;
                   }
-                  setIsBusy(true);
-                  const res = await sendPasswordResetLinkWithGrantAction(resetEmail);
-                  setIsBusy(false);
-                  if (!res.ok) {
-                    setStatusMsg({ kind: "error", text: res.message });
-                    return;
+                  setIsSendingReset(true);
+                  try {
+                    const res = await sendPasswordResetLinkWithGrantAction(clean);
+                    if (!res.ok) {
+                      setResetFeedback({ kind: "error", text: res.message });
+                      setStatusMsg({ kind: "error", text: res.message });
+                      return;
+                    }
+                    setResetEmail("");
+                    const msg = res.warning
+                      ? res.warning
+                      : `Password reset link sent to ${clean} and logged in the audit log.`;
+                    setResetFeedback({ kind: "ok", text: msg });
+                    setStatusMsg({ kind: "ok", text: msg });
+                  } catch {
+                    setResetFeedback({
+                      kind: "error",
+                      text: "Request failed — check your connection and try again.",
+                    });
+                  } finally {
+                    setIsSendingReset(false);
                   }
-                  setResetEmail("");
-                  setStatusMsg({
-                    kind: "ok",
-                    text: "Password reset link requested and recorded in the audit log.",
-                  });
                 }}
                 className="mt-3 space-y-2 border-t border-[var(--line)] pt-3"
               >
@@ -774,12 +798,24 @@ export function AdminScreen({
                   />
                   <button
                     type="submit"
-                    disabled={isBusy}
+                    disabled={isSendingReset}
                     className="min-h-[44px] cursor-pointer rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white disabled:opacity-60"
                   >
-                    Send reset link
+                    {isSendingReset ? "Sending..." : "Send reset link"}
                   </button>
                 </div>
+                {resetFeedback ? (
+                  <p
+                    role={resetFeedback.kind === "error" ? "alert" : "status"}
+                    className={`rounded-[8px] px-3 py-2 text-[13px] ${
+                      resetFeedback.kind === "error"
+                        ? "bg-[#fdeceb] text-[var(--status-urgent)]"
+                        : "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                    }`}
+                  >
+                    {resetFeedback.text}
+                  </p>
+                ) : null}
               </form>
             ) : null}
           </div>

@@ -1,57 +1,92 @@
 # StudentPulse Status Log
 
-> Synced with `PROJECT_HANDOFF.docx` Section 3 (last updated **26 Dec 2026**).
+> Reconciled after the comprehensive audit, stabilisation patch, and live dev application (**27 Dec 2026**).
+> Official deployment: **`https://studentpulse-sooty.vercel.app`** (`studentpulse` — now **Git-linked** to `PrincewillRf/StudentPulse` branch `main`). Duplicate `https://student-pulse-pi.vercel.app` kept temporarily until post-deploy verification; **do NOT delete/archive it yet**.
+> Supabase development project: **`studentpulse-dev`** (`itsaklrnwybsyjfkdfja.supabase.co`). **`studentpulse-live`** (`yerzggrcmjrqtcqiytsy`) is untouched.
 
-## 3.1 Build progress
+## Status legend
 
-| Step | What it delivers | Status | Notes |
+- **Implemented & verified** — Built, automated tests pass, and live-verified against `studentpulse-dev`.
+- **Implemented (not fully verified)** — Built and unit-tested, migration applied on `studentpulse-dev` (unless noted), pending full multi-account live testing.
+- **Proposed (not applied)** — File exists in repo, **NOT yet executed** against any database or pushed/deployed.
+- **Disabled in v1** — Registered OFF per `StudentPulseDes.md`.
+
+## 3.1 Build & verification progress
+
+| Area / Step | What it delivers | Status | Evidence & remaining work |
 | --- | --- | --- | --- |
-| Plan | Technical plan written (Section 7) | Done | Confirmed items recorded below |
-| Setup | Project folder, Git/GitHub, app skeleton, CI, PWA basics, module folders | Done | Next.js 16.5.3 (0 vulns), PWA, CI, 12 modules, `StudentPulseDes.md`, `unvibe.md`, Vercel live publicly (`studentpulse-sooty.vercel.app`, Vercel auth OFF), Supabase **`studentpulse-dev`** (`itsaklrnwybsyjfkdfja`) connected & SQL `0001`–`0006` verified (`HTTP 200`). **`studentpulse-live`** (`yerzggrcmjrqtcqiytsy`) untouched. |
-| 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | Done | Live email sign-in & sign-out verified locally against `studentpulse-dev`. Next.js 16 `io()` request-time fix (`d6a9aff`) cleared `Date.now()` prerender warnings; build & tests pass. |
-| 2 | Core structure: roles, module list, audit log, soft-delete rule | Done | PostgreSQL migration `0001_core_structure.sql` applied on `studentpulse-dev` (4 campuses, 12 modules, `messages = false`, RLS active, append-only audit log, soft-delete 14d/21d/30d). |
-| 3 | Profiles: home campus, faculty/department records, level, optional matric | Done | Live test passed on `studentpulse-dev`. Wired `/me/posts` (`My posts`), `/me/saved` (`Saved`), and `SaveButton` on posts & places (replaced the leftover `"Coming in Step 4"` labels). |
-| 4 | Feed: lean post form, audience row, filters, cards | In progress | Migration `0003_feed.sql` applied on `studentpulse-dev` (non-recursive RLS & moderation-column guard verified). Pending: live post/filter test. |
-| 5 | Comments: nested, hide, reports | In progress | Migration `0004_comments_reports.sql` applied on `studentpulse-dev` (RLS verified). Pending: live 3-report test. |
-| 5b | Confirm and Dispute on Notice posts | In progress | Migration `0005_feed_votes.sql` applied on `studentpulse-dev` (`feed_votes` & aggregate view verified). Pending: live multi-account vote test. |
-| 6 | Minimal admin: reports queue, hide/restore, name merging | In progress | Migration `0006_admin_actions.sql` applied; moderator account verified live renaming faculty & department on `/admin` (`65d8b6c` checks admin expiry in Postgres). Pending: test Hide/Keep report queue live. |
-| 7 | Transport: fare board, vote poll, fare complaints | In progress | `0007_transport.sql` live on `studentpulse-dev` (all 3 endpoints `HTTP 200`), Vercel deployed (`dpl_2tCiDXEyAxpzx8cgRmki4pCijbTm`), `/transport` & `/transport/[slug]`, live fare range in Feed Today bar, unit tests. Pending: live voting/complaint test + run `0008_audit_fixes.sql`. |
-| Audit | Pre-pilot Permission Audit & Isolation Check | Done | Read-only audit completed; `0008_audit_fixes.sql` applied & verified by owner on `studentpulse-dev`; `public-preview.ts` cleanup & duplicate root SQL removed (`f18430d`). |
-| Layout | Responsive tablet & desktop layout | Done | Sticky left sidebar (`DesktopSideNav`) on `md+`, fixed `BottomNav` kept on mobile (`< md`), wider `max-w-6xl` app frame, 2-column `TransportBoard` grid on `md+`, balanced centered layouts on auth/legal pages. |
-| Pilot | One campus, about 20 students | Not started | Next after Step 7 SQL + Permission Audit + Isolation Check |
-| 8 | Moderator screen: modules, admins, temporary access, audit log, undo | In progress | Built `/moderator`, `ModeratorScreen`, `0009_moderator_actions.sql` (fixed reserved keyword `current_role` → `user_role`, `c5a3add`), `verify_step8_moderator.sql`, `step8.test.ts`, Vercel deployed (`dpl_9zfJFUFiePMdip6s1Yqj3Ci2D3sf`). Pending: live test of all 5 tabs. |
-| 9 | Places and reviews | Done | `0010_places.sql` applied & verified in `studentpulse-dev`; `/places`, `/places/new`, `/places/[id]` live on Vercel (`dpl_CyZ5dNv6Df5xBzPAiu74T8UWPYKn`). |
-| 10 | Complaints with optional anonymity | Done | `0011_complaints.sql` applied & verified in `studentpulse-dev`; `/complaints` and logged anonymous author lookup in `/moderator` live on Vercel. |
-| 11 | Follow, "For you", notifications | In progress | Built `0012_follow.sql`, `verify_step11_follow.sql`, `/notifications`, `FollowButton` on posts & places, live `"For you"` feed tab, unread badge on `/me`, `step11.test.ts`. Pending: owner runs `0012_follow.sql` in `studentpulse-dev`. |
+| Plan | Technical plan written (`PROJECT_HANDOFF.docx` Section 7) | Implemented & verified | Product authority: `StudentPulseDes.md`; secondary design ref: `unvibe.md`. |
+| Setup | Next.js 16 App Router, TypeScript, Tailwind, PWA, CI, 12 module folders | Implemented & verified | Official Vercel project `studentpulse` (`studentpulse-sooty.vercel.app`) verified pointing to `itsaklrnwybsyjfkdfja` (dev), `NEXT_PUBLIC_INSTITUTION_ID=ebsu` added (Prod + Preview), `NEXT_PUBLIC_SITE_URL` added (Prod), and Git-linked to `PrincewillRf/StudentPulse` (`main`). |
+| 1 | Foundation: email login, guest vs student, terms at sign-up, campus chips | Implemented & verified | Live email sign-in/out verified against `studentpulse-dev`. `AuthProvider` re-syncs on route change and focus (`8caf71a`). **Stabilisation:** centralized validated `resolveTrustedOrigin()` in `redirect.ts`. |
+| 2 | Core structure: roles, scopes, module switches, audit log, soft-delete rules | Implemented & verified | `0001_core_structure.sql` applied on `studentpulse-dev`. `core_modules.messages` set back to `is_enabled = false` (`2026-12-27 14:34:33+00`). `core_get_role` revoked from `PUBLIC, anon`. |
+| 3 | Profiles: home campus, faculty/dept records, level, optional matric, `/me/posts`, `/me/saved` | Implemented & verified | Live profile creation & editing verified on `studentpulse-dev`. `/me/posts`, `/me/saved`, and `SaveButton` wired (`76476bb`). **Stabilisation:** `profiles_merge_*` auth-before-lookup & `bulk_name_cleanup` grant added in proposed `0015`. |
+| 4 | Feed: lean post form, audience row, filters, cards | Implemented (not fully verified) | `0003_feed.sql` applied (`feed_public_posts` returns `HTTP 200`, 2 posts on dev). **Stabilisation:** fixed `narrowFacultyName`/`narrowDepartmentName` in `feed-service.ts` and hid `For you` tab from guests in `FeedScreen.tsx`. Pending: live create/filter/edit/delete test. |
+| 5 | Comments & reports: nested replies, poster hide, report intake, 3-report auto-hide | Implemented (not fully verified) | `0004_comments_reports.sql` applied (1 comment on dev). **Stabilisation:** proposed `0015` adds missing `core_is_module_enabled('comments')` guard and auto-hide notifications. Pending: live 3-account report test. |
+| 5b | Confirm and Dispute on Notice posts | Implemented (not fully verified) | `0005_feed_votes.sql` applied. Pending: live multi-account Confirm/Dispute & disputed-notice test. |
+| 6 | Admin console (`/admin`): scoped queue, disputed notices, name renaming/merging | Implemented (not fully verified) | `0006_admin_actions.sql` applied; faculty/department rename verified live. **Stabilisation:** uncommitted `AdminScreen.tsx` / `admin-actions.ts` reset-link error/loading UI preserved & updated to log outcome **after** email send (requires proposed `0015`). |
+| 7 | Transport: 6 routes, 7-day fare poll, outlier-resistant calculation, fare complaints | Implemented (not fully verified) | `0007_transport.sql` applied (6 routes, 4 votes, 3 fare complaints on dev). Note: `transport_set_fare_complaint_visibility()` has no UI caller yet (estimated effort reported separately). Pending: live voting/complaint test. |
+| Audit | Pre-pilot Permission Audit & Isolation fixes | Implemented (not fully verified) | `0008_audit_fixes.sql` applied on `studentpulse-dev`. Duplicate root `run_all_0001_to_0006.sql` removed. |
+| Layout | Responsive tablet & desktop layout (`DesktopSideNav`, `BottomNav`, `max-w-6xl`) | Implemented (not fully verified) | Built & deployed (`ad1a471`). Pending: live visual check at `360px`, `768px`, and `1280px`. |
+| 8 | Moderator console (`/moderator`): modules, admins, temp access, audit log, undo, purge | Implemented (not fully verified) | `0009_moderator_actions.sql` applied (fixed `current_role` → `user_role`, `c5a3add`). **Stabilisation:** proposed `0015` prevents double-undoing the same audit log row. Pending: live test of all 5 tabs. |
+| 9 | Places & reviews (`/places`, `/places/new`, `/places/[id]`) | Implemented (not fully verified) | `0010_places.sql` applied (1 place on dev). **Stabilisation:** proposed `0015` fixes `places_admin_set_verified` auth-before-lookup leak (`anon` previously received `500 P0002`). Pending: live multi-account review/verify test. |
+| 10 | Complaints with optional anonymity (`/complaints`, logged mod lookup) | Implemented (not fully verified) | `0011_complaints.sql` applied (1 complaint on dev). **Stabilisation:** proposed `0015` fixes auth-before-lookup on `complaints_admin_set_status`, `complaints_admin_escalate`, `complaints_set_visibility`. Pending: live anonymity & escalation test. |
+| 11 | Follow, `"For you"` feed tab, in-app notifications (`/notifications`) | Implemented (not fully verified) | `0012_follow.sql` **is already applied** on `studentpulse-dev` (verified via live probe). **Stabilisation:** proposed `0015` wires `follow_create_notification()` for hidden content & temp-grant limit hits; `For you` hidden from guests. Pending: live follow & notification test. |
+| Full Wiring | All 5 report types, escalated complaints, verify button, extended undo/purge, temp-grant request RPC | Implemented (not fully verified) | `0013_admin_mod_full_wiring.sql` applied on `studentpulse-dev`. Pending: live end-to-end test across all 5 report types. |
+| Temp Grant UX | Active temp-grant countdown, request history, audited password reset link action | Implemented (not fully verified) | `0014_temp_grant_actions.sql` applied on `studentpulse-dev`. **Verification script created:** `supabase/verify_step14_temp_grant_actions.sql`. **Stabilisation:** splits auth check from post-send audit log (requires proposed `0015`). |
+| Security Polish | Auth-before-lookup, `REVOKE ... FROM PUBLIC, anon`, comments module guard, double-undo guard, DB temp-grant enforcement, notifications | **Implemented & DB-verified** | `0015_security_and_notifications_polish.sql` **applied & verified on `studentpulse-dev`** (`verify_step15_security_polish.sql` + `core_get_role` revoke → `0` non-trigger non-helper RPCs callable by `anon`; live REST probes return `401 42501`; guest reads return `200`). Pending full multi-account manual checklist. |
+| Messages | Direct messaging (reserved module slot) | **Disabled in v1** | Unbuilt by design. **`is_enabled = false` verified in `studentpulse-dev` (`2026-12-27 14:34:33+00`).** No active routes or nav items exist. |
+| Pilot | One-campus controlled pilot (~20 students) | Not started | Blocked on: 15-point multi-account manual testing checklist, seeding 15–20 places per campus, backup moderator + 2FA, NDPA 2023 legal review, `studentpulse.ng` custom domain. |
 
-## 3.2 Confirmed decisions & open items
+## 3.2 Migration status summary (`studentpulse-dev`)
 
-**Confirmed (26 Dec 2026):**
-- `unvibe.md` committed as a secondary design reference behind `StudentPulseDes.md` (`StudentPulseDes.md` wins on conflicts).
-- `studentpulse-scaffold/` kept as a backup outside the repo for now.
+| Migration | State on `studentpulse-dev` | Notes |
+| --- | --- | --- |
+| `0001_core_structure.sql` – `0008_audit_fixes.sql` | Applied (live-probed) | Older files `0001`–`0005`, `0007`, and parts of `0008` are **not idempotent** — never rerun them on dev. |
+| `0009_moderator_actions.sql` – `0011_complaints.sql` | Applied (live-probed) | `0010` and `0011` use `DROP POLICY IF EXISTS` (idempotent). |
+| `0012_follow.sql` | Applied (live-probed) | Previously listed as pending in older notes; verified present on dev. |
+| `0013_admin_mod_full_wiring.sql` | Applied (live-probed) | All 5 report types & escalated complaints RPCs present. |
+| `0014_temp_grant_actions.sql` | Applied & verified | Verified via `verify_step14_temp_grant_actions.sql` checks (`SECURITY DEFINER`, `search_path=""`, check constraints); initial `anon` `EXECUTE` closed by `0015`. |
+| `0015_security_and_notifications_polish.sql` | **Applied & verified on dev** | Applied to `studentpulse-dev` only (`studentpulse-live` untouched). Verified via `verify_step15_security_polish.sql` + live REST probes (`401 42501` on all sensitive RPCs, `200` on guest reads). |
+
+> **Stale combined script note:** `supabase/run_all_0001_to_0006.sql` stops at `0006` and contains UTF-8 mojibake (`â€”`). Do not use it to bootstrap new environments; run individual numbered migrations `0001` → `0015` in order instead.
+
+## 3.3 Confirmed decisions & open items
+
+**Confirmed:**
+- **Official deployment:** `https://studentpulse-sooty.vercel.app` (`studentpulse`). Duplicate `https://student-pulse-pi.vercel.app` (`student-pulse`) retained temporarily until `studentpulse` is verified and Git-linked.
+- **Database safety:** Use `studentpulse-dev` (`itsaklrnwybsyjfkdfja`) only. Do NOT modify `studentpulse-live` (`yerzggrcmjrqtcqiytsy`).
+- **Messages module:** Remains OFF / disabled in v1.
+- **`unvibe.md`:** Secondary design reference behind `StudentPulseDes.md`.
 - **Places photos stay visible to guests:** Yes.
-- **Retention before moderator purge:** 30 days for hidden/removed content.
-- **Account deletion:** Removes profile and email and anonymises posts/comments (subject to legal review).
-- **Moderator viewing of email / matric:** Allowed when needed, with every view written to the audit log.
-- **Author edit / delete own posts:** Allowed; author-deleted posts are soft-deleted and remain visible to **admins for 14 days** and **moderators for 21 days**.
-- **Security baseline:** Parameterized queries everywhere (no raw concatenated SQL), RLS on all tables, server-side input validation, open-redirect protection, security headers, XSS/CSRF/IDOR guards, no secrets in code/Git, `search_path = ''` on SQL security-definer functions.
-- **Database portability:** Standard PostgreSQL schema (`core_current_user_id()` wrapper around `auth.uid()`) so the database can migrate from Supabase to another Postgres host later via `pg_dump`/`pg_restore`.
+- **Retention & privacy:** 30-day retention before moderator purge; account deletion anonymises posts/comments (subject to legal review); moderator viewing of email/matric/anonymous author is permanently audited; author-deleted posts visible 14 days to admins / 21 days to moderators.
+- **Security baseline:** Parameterized queries only, RLS everywhere, `SET search_path = ''` on all `SECURITY DEFINER` functions, validated origin allowlist, no secrets in Git.
+- **Database portability:** Standard PostgreSQL schema (`core_current_user_id()` wraps `auth.uid()`).
 
-**Still open:**
-- **Still open — Domain reminder:** Buy and move the app to custom domain **`studentpulse.ng`** (pointed to Vercel `76.76.21.21` or fronted by Cloudflare to fix the `*.vercel.app` ISP timeout in Nigeria).
-- App name `StudentPulse` domain/trademark/app-store check.
-- Pilot campus selection.
-- Legal review of Terms of Use & Privacy Policy (NDPA 2023).
-- Permission for EBSU crest/motto (placeholder emblem stays until granted).
-- **Supabase `studentpulse-dev` live & verified (26 Dec 2026):** Migrations `0001`–`0008` applied on `itsaklrnwybsyjfkdfja` (EU West 3, Postgres 17.11); owner confirmed `0008_audit_fixes.sql` + `verify_step8_audit_fixes.sql` done. `studentpulse-live` (`yerzggrcmjrqtcqiytsy`) remains untouched.
-- **Vercel public link live:** `https://studentpulse-sooty.vercel.app` (Vercel Authentication OFF). Ready to redeploy with responsive layout after Step 8 or immediately on request.
-- **Pre-pilot Audit decisions confirmed (26 Dec 2026):** Single-campus admins stay allowed to act on `All campuses` items and `transport` admins across all 6 routes (both audited so moderators can undo changes in Step 8); duplicate root `run_all_0001_to_0006.sql` deleted.
-- **Next owner actions:** Run `0012_follow.sql` (then `verify_step11_follow.sql`) in `studentpulse-dev`, test `"For you"` & `/notifications` live, buy & move to **`studentpulse.ng`**, seed 15–20 places per campus, add a second backup moderator + enable 2FA, and complete legal review before switching to `studentpulse-live`.
-- *(Optional)* Revoke the temporary automation bypass secret created during CLI checks under Vercel → Project Settings → Deployment Protection.
+**Still open / pilot-readiness blockers:**
+- Complete the 15-point multi-account manual live-testing checklist on `https://studentpulse-sooty.vercel.app`.
+- **Supabase Auth advisor note:** Enable **Leaked Password Protection** in Supabase Auth settings (when on a plan that supports it).
+- **Known caveat — Freeze admin:** Freezing sets `is_frozen = true` and immediately blocks all admin DB actions via `core_is_active_admin()`, but does **not** revoke Supabase Auth JWT/refresh sessions (student-level access stays valid until session expiry/sign-out).
+- **Known gap — Transport complaint moderation UI:** `transport_set_fare_complaint_visibility()` exists in Postgres (`0008_audit_fixes.sql`), with no UI caller yet (~small task, 2–3 hrs if needed).
+- **Domain reminder:** Buy and move to **`studentpulse.ng`** (pointed to Vercel `76.76.21.21` or Cloudflare to avoid the `*.vercel.app` ISP timeout in Nigeria).
+- Trademark/domain check, pilot campus selection, NDPA 2023 legal review of Terms & Privacy Policy, EBSU crest/motto permission, seed 15–20 places per campus, add a second backup moderator + enable 2FA.
+- *(Later)* Decide when to retire duplicate `student-pulse-pi.vercel.app` after `studentpulse-sooty.vercel.app` auto-deploy is verified.
+- *(Optional)* Revoke temporary Vercel automation bypass secret under Project Settings → Deployment Protection.
 
-## 3.3 Session log
+## 3.4 Completed SQL action: disable `messages` in `studentpulse-dev`
+
+Applied on `2026-12-27 14:34:33+00` (`is_enabled = false`):
+
+```sql
+UPDATE public.core_modules
+SET is_enabled = false,
+    updated_at = now()
+WHERE id = 'messages';
+```
+
+## 3.5 Session log
 
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
-| 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 27 Dec 2026 | Antigravity (Gemini) | Built `0013_admin_mod_full_wiring.sql` (`1194383`) and `0014_temp_grant_actions.sql` adding active temp-grant countdown banner, request history, and audited **Send password reset link** action on `/admin`. | Run `0013` & `0014` in `studentpulse-dev`, verify live, seed places, buy `studentpulse.ng` |
+| 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. | Start Setup |
+| 26 Dec 2026 | Antigravity (Gemini) | Steps 1–11 built, migrations `0001`–`0012` applied on dev, responsive layout, Vercel deployed. | Full wiring & audit |
+| 27 Dec 2026 | Antigravity (Gemini) | Applied approved stabilisation sequence on `studentpulse-dev`: disabled `messages` (`is_enabled = false`), verified & Git-linked official Vercel project `studentpulse` (`studentpulse-sooty.vercel.app`, `NEXT_PUBLIC_INSTITUTION_ID=ebsu`, `NEXT_PUBLIC_SITE_URL`), verified `0014`, applied & verified `0015_security_and_notifications_polish.sql` (incl. `core_get_role` revoke from `anon`), kept `studentpulse-live` and duplicate Vercel project untouched. | Complete 15-point manual checklist, seed places, buy `studentpulse.ng`, legal review. |

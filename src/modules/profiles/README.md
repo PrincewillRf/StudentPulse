@@ -1,6 +1,6 @@
 # Module: `profiles`
 
-> **Status:** Step 3 (Profiles) built. Run `supabase/migrations/0002_profiles.sql` in your **dev** Supabase SQL Editor after `0001_core_structure.sql`.
+> **Status:** Implemented & verified on `studentpulse-dev` (`0002_profiles.sql` and `0015_security_and_notifications_polish.sql` applied; live profile editing verified; `/me/posts`, `/me/saved`, and `SaveButton` wired). **Stabilisation (27 Dec 2026):** `profiles_merge_*` enforce auth-before-lookup and `bulk_name_cleanup` grant checks.
 
 ## What it does
 - User profiles linked to **name records** (`faculty_id`, `department_id`) instead of copied text.

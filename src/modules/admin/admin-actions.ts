@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { resolveTrustedOrigin } from "@/modules/core/redirect";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { REPORT_REASONS, type ReportReason } from "@/modules/reports/types";
 import type { AdminQueueDecision } from "./types";
@@ -78,13 +79,14 @@ export async function requestTempPrivilegeAction(input: {
 }
 
 /**
- * Uses an active 'send_password_reset' temporary grant (verified & logged
- * irreversibly in Postgres) to email a student a password reset link.
+ * Uses an active 'send_password_reset' temporary grant (verified inside
+ * Postgres) to email a student a password reset link, then logs the ACTUAL
+ * send outcome ('sent' or 'failed') in core_audit_log.
  * Admins NEVER set another user's password directly.
  */
 export async function sendPasswordResetLinkWithGrantAction(
   targetEmail: string
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<{ ok: true; warning?: string } | { ok: false; message: string }> {
   const cleanEmail = targetEmail.trim().toLowerCase();
   if (cleanEmail.length < 3 || !cleanEmail.includes("@")) {
     return { ok: false, message: "Enter a valid email address." };
@@ -93,34 +95,51 @@ export async function sendPasswordResetLinkWithGrantAction(
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
 
-  const { error: authError } = await supabase.rpc(
-    "admin_authorize_password_reset_link",
-    { p_target_email: cleanEmail }
+  const { data: hasGrant, error: grantError } = await supabase.rpc(
+    "admin_has_active_temp_grant",
+    { p_privilege: "send_password_reset" }
   );
 
-  if (authError) {
+  if (grantError || !hasGrant) {
     return {
       ok: false,
-      message: authError.message || "You do not have an active password reset grant.",
+      message: grantError?.message || "You do not have an active password reset grant.",
     };
   }
 
-  const headerStore = await headers();
-  const origin = headerStore.get("origin");
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  const baseUrl =
-    origin && /^https?:\/\/[^/\s]+$/i.test(origin)
-      ? origin
-      : host
-        ? `${proto}://${host}`
-        : "http://localhost:3000";
+  const baseUrl = resolveTrustedOrigin(await headers());
 
-  await supabase.auth.resetPasswordForEmail(cleanEmail, {
+  const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
     redirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
   });
 
+  const { error: logError } = await supabase.rpc(
+    "admin_log_password_reset_link_outcome",
+    {
+      p_target_email: cleanEmail,
+      p_outcome: resetError ? "failed" : "sent",
+      p_error_detail: resetError ? resetError.message.slice(0, 240) : null,
+    }
+  );
+
+  if (resetError) {
+    return {
+      ok: false,
+      message: `Reset link could not be sent: ${resetError.message}`,
+    };
+  }
+
   revalidatePath("/moderator");
+  revalidatePath("/admin");
+
+  if (logError) {
+    return {
+      ok: true,
+      warning:
+        "Password reset link was sent, but the audit log entry could not be recorded until migration 0015 is applied.",
+    };
+  }
+
   return { ok: true };
 }
 

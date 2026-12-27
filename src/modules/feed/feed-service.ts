@@ -1,5 +1,9 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
-import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
+import {
+  fetchActiveDepartments,
+  fetchActiveFaculties,
+  fetchPublicDisplayNames,
+} from "@/modules/profiles/profiles-service";
 import type {
   DisputedNoticeItem,
   FeedPost,
@@ -11,8 +15,31 @@ import type {
 /**
  * Parameterized server-side read helpers for the feed module.
  * Reads from feed_public_posts (masks lost_contact for guests).
- * Uses ONLY profiles' named interface fetchPublicDisplayNames().
+ * Uses ONLY profiles' named interfaces.
  */
+
+async function buildNarrowNameMaps(
+  rows: Array<{
+    narrow_faculty_id: string | null;
+    narrow_department_id: string | null;
+  }>
+): Promise<{
+  facultyMap: Map<string, string>;
+  departmentMap: Map<string, string>;
+}> {
+  const needsFaculty = rows.some((r) => Boolean(r.narrow_faculty_id));
+  const needsDepartment = rows.some((r) => Boolean(r.narrow_department_id));
+
+  const [faculties, departments] = await Promise.all([
+    needsFaculty ? fetchActiveFaculties() : Promise.resolve([]),
+    needsDepartment ? fetchActiveDepartments() : Promise.resolve([]),
+  ]);
+
+  return {
+    facultyMap: new Map(faculties.map((f) => [f.id, f.name])),
+    departmentMap: new Map(departments.map((d) => [d.id, d.name])),
+  };
+}
 
 export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
   const supabase = await createSupabaseServerClient();
@@ -36,7 +63,7 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
   const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
   const noticeIds = rows.filter((r) => r.type === "notice").map((r) => r.id);
 
-  const [{ data: audienceRows }, publicProfiles, { data: userData }] =
+  const [{ data: audienceRows }, publicProfiles, { data: userData }, narrowMaps] =
     await Promise.all([
       supabase
         .from("feed_post_audiences")
@@ -44,6 +71,7 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
         .in("post_id", postIds),
       fetchPublicDisplayNames(authorIds),
       supabase.auth.getUser(),
+      buildNarrowNameMaps(rows),
     ]);
 
   const voteCountsMap = new Map<string, { confirm: number; dispute: number }>();
@@ -102,9 +130,13 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
     isAllCampuses: row.is_all_campuses,
     audienceCampuses: audienceMap.get(row.id) ?? [],
     narrowFacultyId: row.narrow_faculty_id,
-    narrowFacultyName: null,
+    narrowFacultyName: row.narrow_faculty_id
+      ? (narrowMaps.facultyMap.get(row.narrow_faculty_id) ?? null)
+      : null,
     narrowDepartmentId: row.narrow_department_id,
-    narrowDepartmentName: null,
+    narrowDepartmentName: row.narrow_department_id
+      ? (narrowMaps.departmentMap.get(row.narrow_department_id) ?? null)
+      : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
     reportCount: row.report_count ?? 0,
@@ -134,7 +166,7 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
 
   if (error || !row) return null;
 
-  const [{ data: audienceRows }, publicProfiles, { data: userData }] =
+  const [{ data: audienceRows }, publicProfiles, { data: userData }, narrowMaps] =
     await Promise.all([
       supabase
         .from("feed_post_audiences")
@@ -142,6 +174,7 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
         .eq("post_id", row.id),
       fetchPublicDisplayNames([row.author_id]),
       supabase.auth.getUser(),
+      buildNarrowNameMaps([row]),
     ]);
 
   let confirmCount = 0;
@@ -186,9 +219,13 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
     isAllCampuses: row.is_all_campuses,
     audienceCampuses: (audienceRows ?? []).map((a) => a.campus_id),
     narrowFacultyId: row.narrow_faculty_id,
-    narrowFacultyName: null,
+    narrowFacultyName: row.narrow_faculty_id
+      ? (narrowMaps.facultyMap.get(row.narrow_faculty_id) ?? null)
+      : null,
     narrowDepartmentId: row.narrow_department_id,
-    narrowDepartmentName: null,
+    narrowDepartmentName: row.narrow_department_id
+      ? (narrowMaps.departmentMap.get(row.narrow_department_id) ?? null)
+      : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
     reportCount: row.report_count ?? 0,
@@ -260,10 +297,13 @@ export async function fetchMyPosts(): Promise<FeedPost[]> {
   if (error || !rows || rows.length === 0) return [];
 
   const postIds = rows.map((r) => r.id);
-  const { data: audienceRows } = await supabase
-    .from("feed_post_audiences")
-    .select("post_id, campus_id")
-    .in("post_id", postIds);
+  const [{ data: audienceRows }, narrowMaps] = await Promise.all([
+    supabase
+      .from("feed_post_audiences")
+      .select("post_id, campus_id")
+      .in("post_id", postIds),
+    buildNarrowNameMaps(rows),
+  ]);
 
   const audienceMap = new Map<string, string[]>();
   for (const a of audienceRows ?? []) {
@@ -290,9 +330,13 @@ export async function fetchMyPosts(): Promise<FeedPost[]> {
     isAllCampuses: row.is_all_campuses,
     audienceCampuses: audienceMap.get(row.id) ?? [],
     narrowFacultyId: row.narrow_faculty_id,
-    narrowFacultyName: null,
+    narrowFacultyName: row.narrow_faculty_id
+      ? (narrowMaps.facultyMap.get(row.narrow_faculty_id) ?? null)
+      : null,
     narrowDepartmentId: row.narrow_department_id,
-    narrowDepartmentName: null,
+    narrowDepartmentName: row.narrow_department_id
+      ? (narrowMaps.departmentMap.get(row.narrow_department_id) ?? null)
+      : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
     reportCount: row.report_count ?? 0,
@@ -326,7 +370,10 @@ export async function fetchFeedPostsByIds(postIds: string[]): Promise<FeedPost[]
   if (error || !rows || rows.length === 0) return [];
 
   const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
-  const publicProfiles = await fetchPublicDisplayNames(authorIds);
+  const [publicProfiles, narrowMaps] = await Promise.all([
+    fetchPublicDisplayNames(authorIds),
+    buildNarrowNameMaps(rows),
+  ]);
   const authorMap = new Map(publicProfiles.map((p) => [p.userId, p.displayName]));
 
   return rows.map((row) => ({
@@ -347,9 +394,13 @@ export async function fetchFeedPostsByIds(postIds: string[]): Promise<FeedPost[]
     isAllCampuses: row.is_all_campuses,
     audienceCampuses: [],
     narrowFacultyId: row.narrow_faculty_id,
-    narrowFacultyName: null,
+    narrowFacultyName: row.narrow_faculty_id
+      ? (narrowMaps.facultyMap.get(row.narrow_faculty_id) ?? null)
+      : null,
     narrowDepartmentId: row.narrow_department_id,
-    narrowDepartmentName: null,
+    narrowDepartmentName: row.narrow_department_id
+      ? (narrowMaps.departmentMap.get(row.narrow_department_id) ?? null)
+      : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
     reportCount: row.report_count ?? 0,

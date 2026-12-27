@@ -1,6 +1,6 @@
 # Module: `core`
 
-> **Status:** Step 1 (Foundation) and Step 2 (Core structure) built. Run `supabase/migrations/0001_core_structure.sql` in your **dev** Supabase SQL Editor once `.env.local` is ready.
+> **Status:** Implemented & verified on `studentpulse-dev` (`0001_core_structure.sql`, `0008_audit_fixes.sql`, and `0015_security_and_notifications_polish.sql` applied). **Stabilisation (27 Dec 2026):** centralized `resolveTrustedOrigin()` in `redirect.ts`; added `fetchMyTempGrants()` helper; revoked `anon` `EXECUTE` on non-public RPCs (incl. `core_get_role`); `core_modules.messages` disabled (`is_enabled = false`).
 
 ## What it does
 Shared foundation for StudentPulse:

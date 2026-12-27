@@ -1,6 +1,6 @@
 # Module: `comments`
 
-> **Status:** Step 5 (Comments & reports) built. Run `supabase/migrations/0004_comments_reports.sql` in your **dev** Supabase SQL Editor after `0001`–`0003`.
+> **Status:** Implemented — not fully live-verified (`0004_comments_reports.sql` and `0015_security_and_notifications_polish.sql` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** `comments_toggle_hide_by_poster` and `comments_delete_own` enforce `core_is_module_enabled('comments')`. Pending 3-account live report testing.
 
 ## What it does
 - Two-level nested replies: top-level comments (`depth = 0`) and one level of replies (`depth = 1`). Deeper replies open on `/posts/[id]/thread/[commentId]` via **`Continue thread`**.

@@ -1,6 +1,6 @@
 # Module: `complaints`
 
-> **Status:** Step 10 (Complaints) built. Run `supabase/migrations/0011_complaints.sql` (and `supabase/verify_step10_complaints.sql`) in your **dev** Supabase SQL Editor after `0001`–`0009`.
+> **Status:** Implemented — not fully live-verified (`0011_complaints.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** `complaints_admin_set_status`, `complaints_admin_escalate`, and `complaints_set_visibility` enforce auth-before-lookup (`401 42501` verified live) and notify authors privately on hide. Pending multi-account anonymity & escalation tests.
 
 ## What it does
 - Two tabs on `/complaints`:

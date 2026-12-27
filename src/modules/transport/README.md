@@ -1,6 +1,6 @@
 # Module: `transport`
 
-> **Status:** Step 7 (Transport) built. Run `supabase/migrations/0007_transport.sql` in your **dev** Supabase SQL Editor after `0001`–`0006`.
+> **Status:** Implemented — not fully live-verified (`0007_transport.sql` and `0008_audit_fixes.sql` applied on `studentpulse-dev`). Note: `transport_set_fare_complaint_visibility()` exists in SQL with no moderation UI caller yet. Pending live voting/complaint testing.
 
 ## What it does
 - Six inter-campus routes: `Permsite–Ishieke`, `Permsite–Presco`, `Permsite–CAS`, `Ishieke–Presco`, `Ishieke–CAS`, `Presco–CAS`.

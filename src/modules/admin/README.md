@@ -1,6 +1,6 @@
 # Module: `admin`
 
-> **Status:** Step 6 (Minimal admin) built. Run `supabase/migrations/0006_admin_actions.sql` in your **dev** Supabase SQL Editor after `0001`–`0005`.
+> **Status:** Implemented — not fully live-verified (`0006`, `0013`, `0014`, and `0015` applied on `studentpulse-dev`; faculty/dept rename verified live). **Stabilisation (27 Dec 2026):** delegates temp-grant reads to `core-service.ts`, uses `resolveTrustedOrigin()`, preserves inline reset-link feedback/loading UI, and splits reset-link authorization from post-send audit logging.
 
 ## What it does
 - Scoped admin console at `/admin` (visible only to admins and moderators).

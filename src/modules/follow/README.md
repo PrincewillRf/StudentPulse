@@ -1,6 +1,6 @@
 # Module: `follow`
 
-> **Status:** Step 11 (Follow, "For you", and notifications) built. Run `supabase/migrations/0012_follow.sql` (and `supabase/verify_step11_follow.sql`) in your **dev** Supabase SQL Editor after `0001`–`0011`.
+> **Status:** Implemented — not fully live-verified (`0012_follow.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** internal `follow_create_notification()` wired for auto-hidden/admin-hidden content and temp-grant limits; `For you` tab is hidden from guests. Pending live follow & notification testing.
 
 ## What it does
 - Logged-in students can follow or unfollow **departments**, **levels** (`100L–500L`), **campuses**, **places**, and **posts** — **never individual students** (enforced by a Postgres `CHECK` constraint).

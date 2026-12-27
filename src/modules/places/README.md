@@ -1,6 +1,6 @@
 # Module: `places`
 
-> **Status:** Step 9 (Places and reviews) built. Run `supabase/migrations/0010_places.sql` (and `supabase/verify_step9_places.sql`) in your **dev** Supabase SQL Editor after `0001`–`0009`.
+> **Status:** Implemented — not fully live-verified (`0010_places.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** `places_admin_set_verified` enforces auth-before-lookup and revokes `anon` `EXECUTE` (`401 42501` verified live). Pending multi-account live testing.
 
 ## What it does
 - Local directory (`/places`) with **campus chips**, one **Inside campus / Around campus** toggle, **category chips** (`Hostels`, `Food`, `Print`, `Laundry`, `Health`, `Hangouts`), and search.

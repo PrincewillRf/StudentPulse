@@ -1,6 +1,6 @@
 # Module: `reports`
 
-> **Status:** Step 5 (Reports intake) built. Admin queue UI lands in Step 6.
+> **Status:** Implemented — not fully live-verified (`0004`, `0008`, `0013`, and `0015` applied on `studentpulse-dev`; covers all 5 target types). **Stabilisation (27 Dec 2026):** author notifications wired on 3-report auto-hide. Pending live multi-account testing.
 
 ## What it does
 - Cross-module report intake for `post`, `comment`, `place`, `review`, and `complaint`.

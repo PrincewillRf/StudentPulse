@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { sanitizeReturnPath } from "./redirect";
+import { resolveTrustedOrigin, sanitizeReturnPath } from "./redirect";
 import { createSupabaseServerClient } from "./supabase-server";
 import {
   validateEmail,
@@ -21,20 +21,11 @@ const NOT_CONFIGURED_MESSAGE =
   "Login is not connected yet. Add your dev Supabase keys to .env.local to test accounts.";
 
 /**
- * Builds a safe same-origin callback URL for emailed auth links.
+ * Builds a validated same-origin callback URL for emailed auth links.
  */
 async function getOrigin(): Promise<string> {
   const headerStore = await headers();
-  const origin = headerStore.get("origin");
-  if (origin && /^https?:\/\/[^/\s]+$/i.test(origin)) {
-    return origin;
-  }
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  if (host) {
-    return `${proto}://${host}`;
-  }
-  return "http://localhost:3000";
+  return resolveTrustedOrigin(headerStore);
 }
 
 export async function signUpAction(

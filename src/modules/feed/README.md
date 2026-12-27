@@ -1,6 +1,6 @@
 # Module: `feed`
 
-> **Status:** Step 4 (Feed) and Step 5b (Confirm and Dispute) built. Run `0003_feed.sql` and `0005_feed_votes.sql` in your **dev** Supabase SQL Editor after Steps 2 and 3.
+> **Status:** Implemented — not fully live-verified (`0003_feed.sql` and `0005_feed_votes.sql` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** fixed `narrowFacultyName`/`narrowDepartmentName` lookups in `feed-service.ts` and hid the `For you` tab from guests in `FeedScreen.tsx`. Pending multi-account live testing.
 
 ## What it does
 - Compact flat post cards (small campus dot + plain-text name, post type with `Notice` in red `#B4261E`, post age with no auto-expire, optional one-line narrowed audience, **no filled pills**).

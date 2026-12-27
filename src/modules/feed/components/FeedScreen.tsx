@@ -99,21 +99,40 @@ export function FeedScreen({
 
   const todayCounts = useMemo(() => computeTodayCounts(allPosts), [allPosts]);
 
+  const isLoggedIn = Boolean(user);
+  const canUseForYou = isLoggedIn || !isSupabaseReady;
+
+  const tabs = useMemo(() => {
+    const base = [{ id: "all", label: "All" }];
+    if (homeCampusId) {
+      base.push({ id: "my-campus", label: "My campus" });
+    }
+    if (canUseForYou) {
+      base.push({ id: "for-you", label: "For you" });
+    }
+    for (const c of CAMPUSES) {
+      base.push({ id: c.id, label: c.label });
+    }
+    return base;
+  }, [homeCampusId, canUseForYou]);
+
+  const effectiveTab = tabs.some((t) => t.id === activeTab) ? activeTab : DEFAULT_FEED_TAB;
+
   const visiblePosts = useMemo(() => {
     const base = filterFeedPosts(shuffledPosts, {
-      tab: activeTab,
+      tab: effectiveTab,
       homeCampusId,
       facultyId: facultyFilterId || null,
       departmentId: deptFilterId || null,
       searchQuery,
     });
-    if (activeTab === "for-you") {
+    if (effectiveTab === "for-you") {
       return base.filter((post) => matchesForYouPost(post, followSets));
     }
     return base;
   }, [
     shuffledPosts,
-    activeTab,
+    effectiveTab,
     homeCampusId,
     facultyFilterId,
     deptFilterId,
@@ -121,20 +140,7 @@ export function FeedScreen({
     followSets,
   ]);
 
-  const tabs = useMemo(() => {
-    const base = [{ id: "all", label: "All" }];
-    if (homeCampusId) {
-      base.push({ id: "my-campus", label: "My campus" });
-    }
-    base.push({ id: "for-you", label: "For you" });
-    for (const c of CAMPUSES) {
-      base.push({ id: c.id, label: c.label });
-    }
-    return base;
-  }, [homeCampusId]);
-
   const hasActiveFilter = Boolean(facultyFilterId || deptFilterId || searchQuery.trim());
-  const isLoggedIn = Boolean(user);
 
   return (
     <div>
@@ -154,7 +160,7 @@ export function FeedScreen({
           className="flex flex-1 overflow-x-auto px-2"
         >
           {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
+            const isActive = effectiveTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -308,8 +314,8 @@ export function FeedScreen({
         )}
       </div>
 
-      {/* Live For you tab (powered by Step 11 follows) */}
-      {activeTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
+      {/* Live For you tab (powered by Step 11 follows; logged-in only) */}
+      {effectiveTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
         <EmptyState
           title="Personalize your For you tab"
           description="Follow campuses, departments, levels, places, and posts to see matching updates here."

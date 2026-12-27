@@ -1,6 +1,6 @@
 # Module: `moderator`
 
-> **Status:** Step 8 (Moderator screen) built. Run `supabase/migrations/0009_moderator_actions.sql` (and `supabase/verify_step8_moderator.sql`) in your **dev** Supabase SQL Editor after `0001`–`0008`.
+> **Status:** Implemented — not fully live-verified (`0009`, `0013`, and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** reuses `fetchModules()` from `core-service.ts`; `moderator_undo_audit_action` prevents double-undoing the same audit log entry. Pending live test of all 5 tabs.
 
 ## What it does
 Moderator-only governance console at `/moderator` (linked from `/me` for moderators only; admins and students never see it):

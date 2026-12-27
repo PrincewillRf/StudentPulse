@@ -1,8 +1,11 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
-import { fetchMyAdminScope, fetchMyRole } from "@/modules/core/core-service";
+import {
+  fetchMyAdminScope,
+  fetchMyRole,
+  fetchMyTempGrants,
+} from "@/modules/core/core-service";
 import { fetchDisputedNotices } from "@/modules/feed/feed-service";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
-import type { TempGrantDurationHours, TempGrantStatus } from "@/modules/core/types";
 import type { ReportReason, ReportTargetType } from "@/modules/reports/types";
 import type {
   AdminReportQueueItem,
@@ -92,33 +95,9 @@ export function getAdminTimestampMs(): number {
 }
 
 /**
- * Fetches the current admin's own temporary privilege requests & active grants.
- * Uses core_temp_grants RLS (strictly own rows for admins).
+ * Fetches the current admin's own temporary privilege requests & active grants
+ * via the core module's named interface.
  */
 export async function fetchMyAdminTempGrants(): Promise<AdminTempGrantRow[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
-
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return [];
-
-  const { data, error } = await supabase
-    .from("core_temp_grants")
-    .select("id, privilege, reason, status, duration_hours, expires_at, review_note, created_at")
-    .eq("admin_id", userData.user.id)
-    .order("created_at", { ascending: false })
-    .limit(25);
-
-  if (error || !data) return [];
-
-  return data.map((row) => ({
-    id: row.id,
-    privilege: row.privilege,
-    reason: row.reason,
-    status: row.status as TempGrantStatus,
-    durationHours: row.duration_hours ? (Number(row.duration_hours) as TempGrantDurationHours) : null,
-    expiresAt: row.expires_at,
-    reviewNote: row.review_note,
-    createdAt: row.created_at,
-  }));
+  return fetchMyTempGrants(25);
 }

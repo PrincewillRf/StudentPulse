@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
-import { fetchMyRole } from "@/modules/core/core-service";
+import { fetchModules, fetchMyRole } from "@/modules/core/core-service";
 import type { TempGrantDurationHours, TempGrantStatus } from "@/modules/core/types";
 import {
   AUDIT_PAGE_SIZE,
@@ -27,25 +27,16 @@ export async function isCurrentUserModerator(): Promise<boolean> {
 }
 
 export async function fetchModeratorModules(): Promise<ModeratorModuleRow[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
-
-  const { data, error } = await supabase
-    .from("core_modules")
-    .select("id, label, description, is_enabled, permission_slot, settings")
-    .order("sort_order", { ascending: true });
-
-  if (error || !data) return [];
-
-  return data.map((row) => ({
-    id: row.id,
-    label: row.label,
-    description: row.description ?? "",
-    isEnabled: Boolean(row.is_enabled),
-    permissionSlot: row.permission_slot,
+  const modules = await fetchModules();
+  return modules.map((mod) => ({
+    id: mod.id,
+    label: mod.label,
+    description: mod.description ?? "",
+    isEnabled: Boolean(mod.isEnabled),
+    permissionSlot: mod.permissionSlot,
     settings:
-      row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
-        ? (row.settings as Record<string, unknown>)
+      mod.settings && typeof mod.settings === "object" && !Array.isArray(mod.settings)
+        ? mod.settings
         : {},
   }));
 }
