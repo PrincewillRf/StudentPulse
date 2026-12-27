@@ -424,6 +424,7 @@ ALTER TABLE public.places_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.places_checks ENABLE ROW LEVEL SECURITY;
 
 -- places_places: everyone reads non-removed places; writes go through RPCs.
+DROP POLICY IF EXISTS "places_read_active" ON public.places_places;
 CREATE POLICY "places_read_active"
   ON public.places_places FOR SELECT
   TO anon, authenticated
@@ -434,12 +435,14 @@ CREATE POLICY "places_read_active"
   );
 
 -- places_photos: visible to guests (confirmed by owner).
+DROP POLICY IF EXISTS "places_photos_read_active" ON public.places_photos;
 CREATE POLICY "places_photos_read_active"
   ON public.places_photos FOR SELECT
   TO anon, authenticated
   USING (removed_at IS NULL OR public.core_is_moderator());
 
 -- places_reviews: everyone reads non-removed reviews; writes go through RPC.
+DROP POLICY IF EXISTS "places_reviews_read_active" ON public.places_reviews;
 CREATE POLICY "places_reviews_read_active"
   ON public.places_reviews FOR SELECT
   TO anon, authenticated
@@ -451,6 +454,7 @@ CREATE POLICY "places_reviews_read_active"
   );
 
 -- places_checks: users read own checks; moderators read all.
+DROP POLICY IF EXISTS "places_checks_read_own_or_mod" ON public.places_checks;
 CREATE POLICY "places_checks_read_own_or_mod"
   ON public.places_checks FOR SELECT
   TO authenticated

@@ -477,6 +477,7 @@ ALTER TABLE public.complaints_plusones ENABLE ROW LEVEL SECURITY;
 
 -- Direct SELECT on complaints_complaints is strictly own row or moderator,
 -- so admins and other users CANNOT leak author_id of anonymous complaints.
+DROP POLICY IF EXISTS "complaints_read_own_or_mod" ON public.complaints_complaints;
 CREATE POLICY "complaints_read_own_or_mod"
   ON public.complaints_complaints FOR SELECT
   TO authenticated
@@ -486,6 +487,7 @@ CREATE POLICY "complaints_read_own_or_mod"
   );
 
 -- Users see ONLY their own +1 markers; totals come from complaints_public_list.
+DROP POLICY IF EXISTS "complaints_plusones_read_own" ON public.complaints_plusones;
 CREATE POLICY "complaints_plusones_read_own"
   ON public.complaints_plusones FOR SELECT
   TO authenticated
