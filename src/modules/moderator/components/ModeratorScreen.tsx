@@ -6,6 +6,8 @@ import { io } from "next/cache";
 import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
+import { moderatorViewAnonymousAuthorAction } from "@/modules/complaints/complaints-actions";
+import type { AnonymousAuthorLookupResult } from "@/modules/complaints/types";
 import type { TempGrantDurationHours } from "@/modules/core/types";
 import {
   loadAuditLogPageAction,
@@ -163,6 +165,9 @@ export function ModeratorScreen({
   const [privateUserId, setPrivateUserId] = useState("");
   const [privateReason, setPrivateReason] = useState("");
   const [privateResult, setPrivateResult] = useState<PrivateLookupResult | null>(null);
+  const [anonComplaintId, setAnonComplaintId] = useState("");
+  const [anonReason, setAnonReason] = useState("");
+  const [anonResult, setAnonResult] = useState<AnonymousAuthorLookupResult | null>(null);
   const [purgePreview, setPurgePreview] = useState<PurgePreviewCounts>(serverPurgePreview);
   const [purgeConfirmText, setPurgeConfirmText] = useState("");
 
@@ -525,6 +530,35 @@ export function ModeratorScreen({
 
     setPrivateResult(res.data);
     showOk("Private details displayed. This view has been logged in the audit log.");
+  };
+
+  const handleAnonLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setAnonResult(null);
+
+    if (isPreview) {
+      setAnonResult({
+        complaintId: anonComplaintId || "preview-cmp-1",
+        authorId: "preview-user-1",
+        displayName: "Preview Student",
+        email: "preview@example.edu",
+        isAnonymous: true,
+      });
+      showOk("Preview lookup shown (every real view is permanently logged).");
+      return;
+    }
+
+    setBusyId("anon-lookup");
+    const res = await moderatorViewAnonymousAuthorAction({
+      complaintId: anonComplaintId,
+      reason: anonReason,
+    });
+    setBusyId(null);
+    if (!res.ok) return showError(res.message);
+
+    setAnonResult(res.data);
+    showOk("Complaint author shown. This view has been logged in the audit log.");
   };
 
   const handlePurge = async () => {
@@ -1237,6 +1271,48 @@ export function ModeratorScreen({
                 Purge content older than 30 days
               </button>
             </div>
+
+            <form onSubmit={handleAnonLookup} className="space-y-3 rounded-[10px] border border-[var(--line)] p-4 md:col-span-2">
+              <h2 className="text-[15px] font-semibold text-[var(--text)]">
+                Anonymous complaint author lookup (logged)
+              </h2>
+              <p className="text-[12px] text-[var(--text-soft)]">
+                Moderator-only. Every identity view is permanently recorded in the audit log.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={anonComplaintId}
+                  onChange={(e) => setAnonComplaintId(e.target.value)}
+                  placeholder="Complaint ID (UUID)"
+                  className="min-h-[44px] w-full rounded-[8px] border border-[var(--line)] px-3 text-[14px]"
+                />
+                <input
+                  type="text"
+                  required
+                  minLength={5}
+                  value={anonReason}
+                  onChange={(e) => setAnonReason(e.target.value)}
+                  placeholder="Reason (min 5 characters)"
+                  className="min-h-[44px] w-full rounded-[8px] border border-[var(--line)] px-3 text-[14px]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={busyId === "anon-lookup"}
+                className="min-h-[44px] cursor-pointer rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white"
+              >
+                View anonymous author
+              </button>
+              {anonResult ? (
+                <div className="rounded-[8px] bg-[var(--surface-info)] p-3 text-[13px]">
+                  <p><strong>Display name:</strong> {anonResult.displayName}</p>
+                  <p><strong>Email:</strong> {anonResult.email ?? "None"}</p>
+                  <p><strong>User ID:</strong> {anonResult.authorId}</p>
+                </div>
+              ) : null}
+            </form>
           </div>
         ) : null}
       </div>

@@ -9,7 +9,7 @@ Moderator-only governance console at `/moderator` (linked from `/me` for moderat
 - **Freeze & Roll back:** One-tap **Freeze / Unfreeze admin** (with confirm dialog, enforced immediately in Postgres) and **Roll back actions since…** (previews affected post/comment/fare-complaint/name-edit counts before executing).
 - **Temporary access:** Review pending requests, approve with expiry (`1 hour`, `24 hours`, or `7 days`), deny, or revoke active grants; shows limit-reached alerts.
 - **Audit log:** Filterable by admin, campus, and date; loads **15 entries at a time** with **Load 15 more**; before/after state preview; single-action **Undo** for reversible actions (appends a new `undo_*` entry; existing logs are never edited or deleted).
-- **Private lookup (logged):** View a user's email and matric number via `profiles_moderator_view_private()` (requires a reason, permanently logged). Anonymous complaint author lookup connects automatically in Step 10.
+- **Private & anonymous lookup (logged):** View a user's email and matric number via `profiles_moderator_view_private()`, and view an anonymous complaint author via `complaints_moderator_view_author()` (`moderatorViewAnonymousAuthorAction`). Both require a reason and are permanently logged to `core_audit_log`.
 - **30-day permanent purge:** Preview counts and permanently purge soft-deleted posts, comments, and fare complaints older than 30 days (requires typing `PURGE`).
 
 ## Files in this module
