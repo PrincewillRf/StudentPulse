@@ -174,3 +174,29 @@ export async function fetchPlaceDetail(placeId: string): Promise<{
 
   return { place, reviews };
 }
+
+/**
+ * Fetches lightweight place summaries by ID. Used by /me/saved.
+ */
+export async function fetchPlacesByIds(
+  placeIds: string[]
+): Promise<{ id: string; name: string; category: PlaceCategory; campusId: string }[]> {
+  if (placeIds.length === 0) return [];
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("places_places")
+    .select("id, name, category, campus_id")
+    .in("id", placeIds)
+    .is("removed_at", null);
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    category: row.category as PlaceCategory,
+    campusId: row.campus_id,
+  }));
+}

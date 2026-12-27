@@ -8,6 +8,8 @@ import { fetchPlaceDetail, getPlacesTimestampMs } from "@/modules/places/places-
 import { PlaceDetailScreen } from "@/modules/places/components/PlaceDetailScreen";
 import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
 import { FollowButton } from "@/modules/follow/components/FollowButton";
+import { fetchIsItemSaved } from "@/modules/profiles/profiles-service";
+import { SaveButton } from "@/modules/profiles/components/SaveButton";
 
 export const metadata: Metadata = { title: "Place details" };
 
@@ -15,9 +17,10 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
   await io();
   const { id } = await params;
   const renderedAtMs = getPlacesTimestampMs();
-  const [{ place, reviews }, isFollowing] = await Promise.all([
+  const [{ place, reviews }, isFollowing, isSaved] = await Promise.all([
     fetchPlaceDetail(id),
     fetchIsFollowingTarget("place", id),
+    fetchIsItemSaved("place", id),
   ]);
 
   if (!place) {
@@ -45,13 +48,16 @@ async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> 
       initialReviews={reviews}
       renderedAtMs={renderedAtMs}
       followSlot={
-        <FollowButton
-          targetType="place"
-          targetId={place.id}
-          label={place.name}
-          initialFollowing={isFollowing}
-          compact
-        />
+        <div className="flex items-center gap-1.5">
+          <SaveButton targetType="place" targetId={place.id} initialSaved={isSaved} compact />
+          <FollowButton
+            targetType="place"
+            targetId={place.id}
+            label={place.name}
+            initialFollowing={isFollowing}
+            compact
+          />
+        </div>
       }
     />
   );

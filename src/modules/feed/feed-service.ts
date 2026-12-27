@@ -236,3 +236,130 @@ export async function fetchDisputedNotices(): Promise<DisputedNoticeItem[]> {
     createdAt: row.created_at,
   }));
 }
+
+/**
+ * Returns the logged-in user's own posts (including hidden-by-reports posts so
+ * the author can see their status). Used by /me/posts.
+ */
+export async function fetchMyPosts(): Promise<FeedPost[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return [];
+
+  const { data: rows, error } = await supabase
+    .from("feed_public_posts")
+    .select(
+      "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at"
+    )
+    .eq("author_id", userData.user.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error || !rows || rows.length === 0) return [];
+
+  const postIds = rows.map((r) => r.id);
+  const { data: audienceRows } = await supabase
+    .from("feed_post_audiences")
+    .select("post_id, campus_id")
+    .in("post_id", postIds);
+
+  const audienceMap = new Map<string, string[]>();
+  for (const a of audienceRows ?? []) {
+    const existing = audienceMap.get(a.post_id) ?? [];
+    existing.push(a.campus_id);
+    audienceMap.set(a.post_id, existing);
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    authorId: row.author_id,
+    authorName: "You",
+    type: row.type as PostType,
+    body: row.body,
+    whereCampusId: row.where_campus_id,
+    whereSpot: row.where_spot,
+    eventDate: row.event_date,
+    eventTime: row.event_time,
+    eventEndDate: row.event_end_date,
+    eventVenue: row.event_venue,
+    lostKind: (row.lost_kind as LostKind | null) ?? null,
+    lostDate: row.lost_date,
+    lostContact: row.lost_contact,
+    isAllCampuses: row.is_all_campuses,
+    audienceCampuses: audienceMap.get(row.id) ?? [],
+    narrowFacultyId: row.narrow_faculty_id,
+    narrowFacultyName: null,
+    narrowDepartmentId: row.narrow_department_id,
+    narrowDepartmentName: null,
+    narrowLevels: row.narrow_levels ?? [],
+    hasPhoto: Boolean(row.has_photo),
+    reportCount: row.report_count ?? 0,
+    isHiddenByReports: Boolean(row.is_hidden_by_reports),
+    removedAt: row.removed_at,
+    removalSource: row.removal_source,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    confirmCount: 0,
+    disputeCount: 0,
+    myVote: null,
+  }));
+}
+
+/**
+ * Fetches specific visible posts by ID. Used by /me/saved.
+ */
+export async function fetchFeedPostsByIds(postIds: string[]): Promise<FeedPost[]> {
+  if (postIds.length === 0) return [];
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: rows, error } = await supabase
+    .from("feed_public_posts")
+    .select(
+      "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at"
+    )
+    .in("id", postIds)
+    .is("removed_at", null);
+
+  if (error || !rows || rows.length === 0) return [];
+
+  const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
+  const publicProfiles = await fetchPublicDisplayNames(authorIds);
+  const authorMap = new Map(publicProfiles.map((p) => [p.userId, p.displayName]));
+
+  return rows.map((row) => ({
+    id: row.id,
+    authorId: row.author_id,
+    authorName: authorMap.get(row.author_id) ?? "Student",
+    type: row.type as PostType,
+    body: row.body,
+    whereCampusId: row.where_campus_id,
+    whereSpot: row.where_spot,
+    eventDate: row.event_date,
+    eventTime: row.event_time,
+    eventEndDate: row.event_end_date,
+    eventVenue: row.event_venue,
+    lostKind: (row.lost_kind as LostKind | null) ?? null,
+    lostDate: row.lost_date,
+    lostContact: row.lost_contact,
+    isAllCampuses: row.is_all_campuses,
+    audienceCampuses: [],
+    narrowFacultyId: row.narrow_faculty_id,
+    narrowFacultyName: null,
+    narrowDepartmentId: row.narrow_department_id,
+    narrowDepartmentName: null,
+    narrowLevels: row.narrow_levels ?? [],
+    hasPhoto: Boolean(row.has_photo),
+    reportCount: row.report_count ?? 0,
+    isHiddenByReports: Boolean(row.is_hidden_by_reports),
+    removedAt: row.removed_at,
+    removalSource: row.removal_source,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    confirmCount: 0,
+    disputeCount: 0,
+    myVote: null,
+  }));
+}

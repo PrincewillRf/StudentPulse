@@ -102,6 +102,66 @@ export async function fetchActiveFaculties(
   }));
 }
 
+export type SavedTargetType = "post" | "place" | "complaint";
+
+export interface SavedItemRecord {
+  id: string;
+  targetType: SavedTargetType;
+  targetId: string;
+  createdAt: string;
+}
+
+export async function fetchMySavedItems(
+  targetType?: SavedTargetType
+): Promise<SavedItemRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return [];
+
+  let query = supabase
+    .from("profiles_saved")
+    .select("id, target_type, target_id, created_at")
+    .eq("user_id", userData.user.id)
+    .order("created_at", { ascending: false });
+
+  if (targetType) {
+    query = query.eq("target_type", targetType);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    targetType: row.target_type as SavedTargetType,
+    targetId: row.target_id,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function fetchIsItemSaved(
+  targetType: SavedTargetType,
+  targetId: string
+): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return false;
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return false;
+
+  const { data, error } = await supabase
+    .from("profiles_saved")
+    .select("id")
+    .eq("user_id", userData.user.id)
+    .eq("target_type", targetType)
+    .eq("target_id", targetId)
+    .maybeSingle();
+
+  return !error && Boolean(data);
+}
+
 export async function fetchActiveDepartments(
   campusId?: string | null
 ): Promise<DepartmentRecord[]> {

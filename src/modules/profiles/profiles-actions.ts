@@ -249,3 +249,54 @@ export async function deleteOwnAccountAction(): Promise<ProfileActionResult> {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+/**
+ * Toggles a saved post, place, or complaint in profiles_saved (RLS own-row only).
+ */
+export async function toggleSavedItemAction(input: {
+  targetType: "post" | "place" | "complaint";
+  targetId: string;
+}): Promise<{ ok: true; isSaved: boolean } | { ok: false; message: string }> {
+  const cleanId = input.targetId.trim();
+  if (!cleanId) return { ok: false, message: "Invalid item." };
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { ok: false, message: "Log in required to save items." };
+
+  const { data: existing } = await supabase
+    .from("profiles_saved")
+    .select("id")
+    .eq("user_id", userData.user.id)
+    .eq("target_type", input.targetType)
+    .eq("target_id", cleanId)
+    .maybeSingle();
+
+  let isSaved = false;
+  if (existing) {
+    const { error } = await supabase
+      .from("profiles_saved")
+      .delete()
+      .eq("id", existing.id)
+      .eq("user_id", userData.user.id);
+    if (error) return { ok: false, message: "Could not remove saved item." };
+    isSaved = false;
+  } else {
+    const { error } = await supabase.from("profiles_saved").insert({
+      user_id: userData.user.id,
+      target_type: input.targetType,
+      target_id: cleanId,
+    });
+    if (error) return { ok: false, message: "Could not save item." };
+    isSaved = true;
+  }
+
+  revalidatePath("/me");
+  revalidatePath("/me/saved");
+  if (input.targetType === "post") revalidatePath(`/posts/${cleanId}`);
+  if (input.targetType === "place") revalidatePath(`/places/${cleanId}`);
+
+  return { ok: true, isSaved };
+}

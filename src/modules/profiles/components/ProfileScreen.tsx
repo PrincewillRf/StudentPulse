@@ -556,17 +556,23 @@ export function ProfileScreen({
               My activity
             </h2>
             <ul className="mt-2 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-              <li className="flex min-h-[48px] items-center justify-between text-[15px]">
-                <span className="text-[var(--text)]">My posts</span>
-                <span className="text-[12px] text-[var(--text-soft)]">
-                  Coming in Step 4
-                </span>
+              <li>
+                <Link
+                  href="/me/posts"
+                  className="flex min-h-[48px] items-center justify-between text-[15px] text-[var(--text)] hover:text-[var(--brand-primary)]"
+                >
+                  <span>My posts</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
               </li>
-              <li className="flex min-h-[48px] items-center justify-between text-[15px]">
-                <span className="text-[var(--text)]">Saved</span>
-                <span className="text-[12px] text-[var(--text-soft)]">
-                  Coming in Step 4
-                </span>
+              <li>
+                <Link
+                  href="/me/saved"
+                  className="flex min-h-[48px] items-center justify-between text-[15px] text-[var(--text)] hover:text-[var(--brand-primary)]"
+                >
+                  <span>Saved</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
               </li>
             </ul>
           </section>

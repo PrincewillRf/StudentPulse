@@ -7,7 +7,7 @@
 - Crowdsourced faculty and department records (NOT preset) with live duplicate-prevention suggestions (e.g., typing `"comp sci"` or `"csc"` suggests `"Computer Science"`). New student-added entries are flagged `unreviewed` so admins can rename or merge them in Step 6.
 - Optional matric number that displays an `"EBSU student"` badge (kept private from other students and admins; removable anytime).
 - One-time skippable home campus prompt after login that adds a `"My campus"` tab next to `"All"` in the feed.
-- **My posts** and **Saved** placeholders (wired in Step 4 Feed).
+- **My posts** (`/me/posts`) and **Saved** (`/me/saved`) wired to `feed_public_posts`, `places_places`, and `profiles_saved` with a reusable `SaveButton` on posts and places.
 - **Delete my account** confirmation dialog calling `profiles_anonymize_own_account()` (removes profile details/saved items and anonymises the display name as `"Deleted student"`, subject to NDPA 2023 legal review).
 - Interactive local preview mode when `.env.local` is not configured yet.
 
