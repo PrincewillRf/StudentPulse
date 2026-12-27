@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { REPORT_REASONS, type ReportReason } from "@/modules/reports/types";
@@ -72,6 +73,53 @@ export async function requestTempPrivilegeAction(input: {
   }
 
   revalidatePath("/admin");
+  revalidatePath("/moderator");
+  return { ok: true };
+}
+
+/**
+ * Uses an active 'send_password_reset' temporary grant (verified & logged
+ * irreversibly in Postgres) to email a student a password reset link.
+ * Admins NEVER set another user's password directly.
+ */
+export async function sendPasswordResetLinkWithGrantAction(
+  targetEmail: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const cleanEmail = targetEmail.trim().toLowerCase();
+  if (cleanEmail.length < 3 || !cleanEmail.includes("@")) {
+    return { ok: false, message: "Enter a valid email address." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { error: authError } = await supabase.rpc(
+    "admin_authorize_password_reset_link",
+    { p_target_email: cleanEmail }
+  );
+
+  if (authError) {
+    return {
+      ok: false,
+      message: authError.message || "You do not have an active password reset grant.",
+    };
+  }
+
+  const headerStore = await headers();
+  const origin = headerStore.get("origin");
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const baseUrl =
+    origin && /^https?:\/\/[^/\s]+$/i.test(origin)
+      ? origin
+      : host
+        ? `${proto}://${host}`
+        : "http://localhost:3000";
+
+  await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  });
+
   revalidatePath("/moderator");
   return { ok: true };
 }

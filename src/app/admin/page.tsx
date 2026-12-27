@@ -10,19 +10,24 @@ import {
   fetchAdminDisputedNotices,
   fetchAdminOpenReports,
   fetchAdminSessionInfo,
+  fetchMyAdminTempGrants,
+  getAdminTimestampMs,
 } from "@/modules/admin/admin-service";
 import { AdminScreen } from "@/modules/admin/components/AdminScreen";
 
 export const metadata: Metadata = { title: "Admin" };
 
 async function AdminContent() {
-  const [scope, reports, disputed, faculties, departments] = await Promise.all([
-    fetchAdminSessionInfo(),
-    fetchAdminOpenReports(),
-    fetchAdminDisputedNotices(),
-    fetchActiveFaculties(),
-    fetchActiveDepartments(),
-  ]);
+  const [scope, reports, disputed, faculties, departments, tempGrants] =
+    await Promise.all([
+      fetchAdminSessionInfo(),
+      fetchAdminOpenReports(),
+      fetchAdminDisputedNotices(),
+      fetchActiveFaculties(),
+      fetchActiveDepartments(),
+      fetchMyAdminTempGrants(),
+    ]);
+  const renderedAtMs = getAdminTimestampMs();
 
   return (
     <AdminScreen
@@ -31,6 +36,8 @@ async function AdminContent() {
       serverDisputed={disputed}
       serverFaculties={faculties}
       serverDepartments={departments}
+      serverTempGrants={tempGrants}
+      renderedAtMs={renderedAtMs}
     />
   );
 }

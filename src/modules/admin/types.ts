@@ -1,9 +1,21 @@
+import type { TempGrantDurationHours, TempGrantStatus } from "@/modules/core/types";
 import type { ReportReason, ReportTargetType } from "@/modules/reports/types";
 
 /**
  * Types owned by the admin module (UI shell & orchestration only).
  * Admin owns NO database tables directly.
  */
+
+export interface AdminTempGrantRow {
+  id: string;
+  privilege: string;
+  reason: string;
+  status: TempGrantStatus;
+  durationHours: TempGrantDurationHours | null;
+  expiresAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
 
 export interface AdminReportQueueItem {
   reportId: string;

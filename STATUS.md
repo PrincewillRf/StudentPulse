@@ -54,4 +54,4 @@
 | Date | Who | What changed | Next |
 | --- | --- | --- | --- |
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. No code written. | Start Setup |
-| 27 Dec 2026 | Antigravity (Gemini) | Fixed stale client `AuthProvider` state (`8caf71a`). Built `0013_admin_mod_full_wiring.sql` + `verify_step12_full_wiring.sql` wiring all 5 report types (`post`, `comment`, `place`, `review`, `complaint`) into `/admin`, adding `Request access` temp-privilege form on `/admin`, **Escalated complaints** list on `/moderator`, **Verify/Unverify** button on `/places/[id]`, and extending undo/rollback/30-day purge to `places_places`, `places_reviews`, and `complaints_complaints`. | Run `0013_admin_mod_full_wiring.sql` in `studentpulse-dev`, verify live, seed places, buy `studentpulse.ng` |
+| 27 Dec 2026 | Antigravity (Gemini) | Built `0013_admin_mod_full_wiring.sql` (`1194383`) and `0014_temp_grant_actions.sql` adding active temp-grant countdown banner, request history, and audited **Send password reset link** action on `/admin`. | Run `0013` & `0014` in `studentpulse-dev`, verify live, seed places, buy `studentpulse.ng` |

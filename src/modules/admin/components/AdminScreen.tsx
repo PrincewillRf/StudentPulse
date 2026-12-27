@@ -19,6 +19,7 @@ import {
   renameNameRecordAction,
   requestTempPrivilegeAction,
   resolveReportAction,
+  sendPasswordResetLinkWithGrantAction,
 } from "../admin-actions";
 import {
   filterByAdminCampusScope,
@@ -30,7 +31,30 @@ import {
   SEED_PREVIEW_DISPUTED,
   SEED_PREVIEW_REPORTS,
 } from "../preview-store";
-import type { AdminReportQueueItem, AdminScopeBannerInfo } from "../types";
+import type {
+  AdminReportQueueItem,
+  AdminScopeBannerInfo,
+  AdminTempGrantRow,
+} from "../types";
+
+const PRIVILEGE_LABELS: Record<string, string> = {
+  send_password_reset: "Send password reset link",
+  cross_campus_review: "Cross-campus review access",
+  bulk_name_cleanup: "Bulk faculty/department cleanup",
+};
+
+function formatGrantExpiry(iso: string | null, nowMs: number): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const diffMin = Math.round((ms - nowMs) / 60000);
+  if (diffMin <= 0) return "Expired";
+  if (diffMin < 60) return `Ends in ${diffMin}m`;
+  const hrs = Math.floor(diffMin / 60);
+  if (hrs < 24) return `Ends in ${hrs}h ${diffMin % 60}m`;
+  const days = Math.floor(hrs / 24);
+  return `Ends in ${days}d ${hrs % 24}h`;
+}
 
 type AdminTab = "queue" | "names" | "request";
 
@@ -62,12 +86,16 @@ export function AdminScreen({
   serverDisputed,
   serverFaculties,
   serverDepartments,
+  serverTempGrants = [],
+  renderedAtMs = 0,
 }: {
   serverScope: AdminScopeBannerInfo | null;
   serverReports: AdminReportQueueItem[];
   serverDisputed: DisputedNoticeItem[];
   serverFaculties: FacultyRecord[];
   serverDepartments: DepartmentRecord[];
+  serverTempGrants?: AdminTempGrantRow[];
+  renderedAtMs?: number;
 }) {
   const { isSupabaseReady } = useAuth();
   const isPreview = !isSupabaseReady;
@@ -100,9 +128,25 @@ export function AdminScreen({
   const [mergeSourceId, setMergeSourceId] = useState<string>("");
   const [mergeTargetId, setMergeTargetId] = useState<string>("");
 
-  // Temporary privilege request state (admins only)
+  // Temporary privilege request & active grants state (admins only)
+  const [tempGrants, setTempGrants] = useState<AdminTempGrantRow[]>(serverTempGrants);
   const [reqPrivilege, setReqPrivilege] = useState<string>(TEMP_PRIVILEGE_OPTIONS[0].value);
   const [reqReason, setReqReason] = useState<string>("");
+  const [resetEmail, setResetEmail] = useState<string>("");
+
+  const activeTempGrants = useMemo(
+    () =>
+      tempGrants.filter((g) => {
+        if (g.status !== "approved" || !g.expiresAt) return false;
+        const exp = Date.parse(g.expiresAt);
+        return Number.isFinite(exp) && exp > renderedAtMs;
+      }),
+    [tempGrants, renderedAtMs]
+  );
+
+  const hasActiveResetGrant = activeTempGrants.some(
+    (g) => g.privilege === "send_password_reset"
+  );
 
   const scopedReports = useMemo(
     () => (effectiveScope ? filterByAdminCampusScope(reports, effectiveScope) : []),
@@ -351,6 +395,34 @@ export function AdminScreen({
         ) : null}
       </div>
 
+      {/* Countdown banner for active temporary access grants */}
+      {activeTempGrants.length > 0 ? (
+        <div className="border-b border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] px-4 py-2.5 text-[13px] text-[var(--brand-accent-text)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold">
+                Active temporary access ({activeTempGrants.length})
+              </p>
+              <ul className="mt-0.5 space-y-0.5 text-[12px]">
+                {activeTempGrants.map((g) => (
+                  <li key={g.id}>
+                    <strong>{PRIVILEGE_LABELS[g.privilege] ?? g.privilege}</strong> ·{" "}
+                    {formatGrantExpiry(g.expiresAt, renderedAtMs)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("request")}
+              className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--brand-accent)] bg-[var(--bg)] px-3 text-[12px] font-medium text-[var(--brand-accent-text)]"
+            >
+              Open actions
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Tabs */}
       <div
         role="tablist"
@@ -596,31 +668,160 @@ export function AdminScreen({
           </ul>
         )
       ) : tab === "request" ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setStatusMsg(null);
-            if (isPreview) {
-              setReqReason("");
-              setStatusMsg({ kind: "ok", text: "Temporary privilege request sent (preview)." });
-              return;
-            }
-            setIsBusy(true);
-            const res = await requestTempPrivilegeAction({
-              privilege: reqPrivilege,
-              reason: reqReason,
-            });
-            setIsBusy(false);
-            if (!res.ok) {
-              setStatusMsg({ kind: "error", text: res.message });
-              return;
-            }
-            setReqReason("");
-            setStatusMsg({ kind: "ok", text: "Request sent to the moderator for approval." });
-          }}
-          className="space-y-4 px-4 py-4"
-        >
+        <div className="space-y-6 px-4 py-4">
+          {/* Active granted privileges & action controls */}
           <div className="space-y-3 rounded-[12px] border border-[var(--line)] p-4">
+            <h2 className="text-[16px] font-semibold text-[var(--text)]">
+              Active granted access ({activeTempGrants.length})
+            </h2>
+            {activeTempGrants.length === 0 ? (
+              <p className="text-[13px] text-[var(--text-soft)]">
+                No active temporary grants right now. Once the moderator approves a request, its countdown and action controls appear here.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {activeTempGrants.map((g) => (
+                  <li
+                    key={g.id}
+                    className="space-y-2 rounded-[8px] border border-[var(--brand-accent)] bg-[var(--brand-accent-tint)]/30 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                      <strong className="text-[var(--text)]">
+                        {PRIVILEGE_LABELS[g.privilege] ?? g.privilege}
+                      </strong>
+                      <span className="font-medium text-[var(--brand-accent-text)]">
+                        {formatGrantExpiry(g.expiresAt, renderedAtMs)}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[var(--text-soft)]">
+                      Reason: {g.reason}
+                    </p>
+                    {g.reviewNote ? (
+                      <p className="text-[12px] text-[var(--text)]">
+                        Moderator note: {g.reviewNote}
+                      </p>
+                    ) : null}
+
+                    {g.privilege === "cross_campus_review" ? (
+                      <button
+                        type="button"
+                        onClick={() => setTab("queue")}
+                        className="min-h-[40px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
+                      >
+                        Go to Queue
+                      </button>
+                    ) : g.privilege === "bulk_name_cleanup" ? (
+                      <button
+                        type="button"
+                        onClick={() => setTab("names")}
+                        className="min-h-[40px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
+                      >
+                        Go to Names
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {/* Action form for active password reset grant */}
+            {hasActiveResetGrant ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setStatusMsg(null);
+                  if (isPreview) {
+                    setResetEmail("");
+                    setStatusMsg({
+                      kind: "ok",
+                      text: "Password reset link sent (preview).",
+                    });
+                    return;
+                  }
+                  setIsBusy(true);
+                  const res = await sendPasswordResetLinkWithGrantAction(resetEmail);
+                  setIsBusy(false);
+                  if (!res.ok) {
+                    setStatusMsg({ kind: "error", text: res.message });
+                    return;
+                  }
+                  setResetEmail("");
+                  setStatusMsg({
+                    kind: "ok",
+                    text: "Password reset link requested and recorded in the audit log.",
+                  });
+                }}
+                className="mt-3 space-y-2 border-t border-[var(--line)] pt-3"
+              >
+                <label
+                  htmlFor="admin-reset-email"
+                  className="block text-[13px] font-semibold text-[var(--text)]"
+                >
+                  Send password reset link (granted action)
+                </label>
+                <p className="text-[12px] text-[var(--text-soft)]">
+                  Admins never set passwords directly. This emails a reset link and writes a permanent audit log entry.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    id="admin-reset-email"
+                    type="email"
+                    required
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="student@example.com"
+                    className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--line)] px-3 text-[15px]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isBusy}
+                    className="min-h-[44px] cursor-pointer rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white disabled:opacity-60"
+                  >
+                    Send reset link
+                  </button>
+                </div>
+              </form>
+            ) : null}
+          </div>
+
+          {/* New request form */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setStatusMsg(null);
+              if (isPreview) {
+                setReqReason("");
+                setStatusMsg({ kind: "ok", text: "Temporary privilege request sent (preview)." });
+                return;
+              }
+              setIsBusy(true);
+              const res = await requestTempPrivilegeAction({
+                privilege: reqPrivilege,
+                reason: reqReason,
+              });
+              setIsBusy(false);
+              if (!res.ok) {
+                setStatusMsg({ kind: "error", text: res.message });
+                return;
+              }
+              setTempGrants((prev) => [
+                {
+                  id: `temp-${prev.length + 1}`,
+                  privilege: reqPrivilege,
+                  reason: reqReason.trim(),
+                  status: "pending",
+                  durationHours: null,
+                  expiresAt: null,
+                  reviewNote: null,
+                  createdAt: new Date(renderedAtMs || 0).toISOString(),
+                },
+                ...prev,
+              ]);
+              setReqReason("");
+              setStatusMsg({ kind: "ok", text: "Request sent to the moderator for approval." });
+            }}
+            className="space-y-3 rounded-[12px] border border-[var(--line)] p-4"
+          >
             <h2 className="text-[16px] font-semibold text-[var(--text)]">
               Request temporary privilege
             </h2>
@@ -656,8 +857,36 @@ export function AdminScreen({
             >
               Send request to moderator
             </button>
-          </div>
-        </form>
+          </form>
+
+          {/* Past / pending requests history */}
+          {tempGrants.length > 0 ? (
+            <div className="space-y-2 rounded-[12px] border border-[var(--line)] p-4">
+              <h2 className="text-[15px] font-semibold text-[var(--text)]">
+                My requests
+              </h2>
+              <ul className="divide-y divide-[var(--line)]">
+                {tempGrants.map((g) => (
+                  <li key={g.id} className="space-y-0.5 py-2.5 text-[13px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong>{PRIVILEGE_LABELS[g.privilege] ?? g.privilege}</strong>
+                      <span className="text-[12px] font-medium capitalize text-[var(--text-soft)]">
+                        {g.status}
+                        {g.status === "approved" && g.expiresAt
+                          ? ` · ${formatGrantExpiry(g.expiresAt, renderedAtMs)}`
+                          : ""}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[var(--text-soft)]">{g.reason}</p>
+                    {g.reviewNote ? (
+                      <p className="text-[12px] text-[var(--text)]">Note: {g.reviewNote}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="space-y-6 px-4 py-4">
           <div className="flex gap-2">
