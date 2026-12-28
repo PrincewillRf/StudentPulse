@@ -90,11 +90,16 @@ WHERE id = 'messages';
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. | Start Setup |
 | 26 Dec 2026 | Antigravity (Gemini) | Steps 1–11 built, migrations `0001`–`0012` applied on dev, responsive layout, Vercel deployed. | Full wiring & audit |
 | 27 Dec 2026 | Antigravity (Gemini) | Applied approved stabilisation sequence on `studentpulse-dev`: disabled `messages` (`is_enabled = false`), verified & Git-linked official Vercel project `studentpulse` (`studentpulse-sooty.vercel.app`, `NEXT_PUBLIC_INSTITUTION_ID=ebsu`, `NEXT_PUBLIC_SITE_URL`), verified `0014`, applied & verified `0015_security_and_notifications_polish.sql` (incl. `core_get_role` revoke from `anon`), kept `studentpulse-live` and duplicate Vercel project untouched. | Complete 15-point manual checklist, seed places, buy `studentpulse.ng`, legal review. |
-| 28 Dec 2026 | Antigravity (Gemini) | Phase 2 completed locally: fixed Next.js 16.5.3 Cache Components build errors (`/admin` `io()`, transport `new Date()`), removed signed-in email from feed, excluded deleted posts from My Posts & post detail, updated auth callback (`code`, `token_hash`, existing-session recovery), fixed Places self-report UI & safe RPC error mapping, removed 3-report auto-hide, added grouped `ReportQueueList` + Moderator Reports tab, created proposed `0016_phase2_reports_and_cleanup.sql`. | Review & apply `0016` to `studentpulse-dev`; manual Phase 2 check; then Phase 3. |
+| 28 Dec 2026 | Antigravity (Gemini) | Phase 2 committed locally (`8e328eb`, push blocked: `403` until repo is attached to a project / authorized): fixed Next.js 16.5.3 Cache Components build errors (`/admin` `io()`, transport `new Date()`), removed signed-in email from feed, excluded deleted posts from My Posts & post detail, updated auth callback (`code`, `token_hash`, existing-session recovery), fixed Places self-report UI & safe RPC error mapping, removed 3-report auto-hide, added grouped `ReportQueueList` + Moderator Reports tab, created proposed `0016_phase2_reports_and_cleanup.sql`. | Push `main`, apply & verify `0016` on `studentpulse-dev`, run manual Phase 2 check, then Phase 3. |
 
-## 3.6 Persistent master checklist (Phases 2–7)
+## 3.6 Persistent master checklist (Phases 1–7)
 
-### Phase 2 — Completed in repo (pending `0016` apply on `studentpulse-dev` + live verification)
+### Phase 1 — Reconnaissance & baseline (no standalone Phase 1 report file in repo)
+- [x] Prior audit & stabilisation reconciled in Sections 3.1–3.5 (`0001`–`0015` verified on `studentpulse-dev`, `messages` disabled, Vercel `studentpulse-sooty.vercel.app` protected & Git-linked)
+- [x] Phase 2 entry baseline captured (clean `main` at `33e0f5a`; `npm run build` failed on `/admin` `Date.now()` under Next.js 16.5.3 Cache Components)
+- [ ] **Missing artifact:** No standalone Phase 1 findings report document (from the master prompt) exists in this repository — only Sections 3.1–3.5 above and the 27 Dec 2026 session log.
+
+### Phase 2 — Committed locally (`8e328eb`, **not pushed**; `0016` **not applied** on dev)
 - [x] Fix Next.js 16.5.3 Cache Components production build (`/admin` `await io()`, `fetchFareBoardSummaries()` empty guard + `await io()`)
 - [x] Remove signed-in email from feed bar (`FeedScreen.tsx`)
 - [x] Exclude author-deleted / removed posts from My Posts & post detail (`feed-service.ts`, `/me/posts`, `PostDetailView.tsx`, `feed-actions.ts`)
@@ -102,8 +107,10 @@ WHERE id = 'messages';
 - [x] Fix Places reporting UI & safe RPC error mapping (`PlaceDetailScreen.tsx`, `reports-actions.ts`, `ReportDialog.tsx`, `validation.ts`)
 - [x] Remove 3-report auto-hide policy (UI + preview store + proposed `0016_phase2_reports_and_cleanup.sql`)
 - [x] Add shared grouped `ReportQueueList` and Moderator **Reports** tab (`/moderator` & `/admin`)
+- [x] Automated checks passing: `npm test` (98/98), `typecheck` (0 errors), `lint` (0 errors, 1 pre-existing warning), `npm run build` (28/28 routes)
+- [ ] Push local `main` to `origin/main` (blocked with HTTP 403 from this VM)
 - [ ] Apply & verify `supabase/migrations/0016_phase2_reports_and_cleanup.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
-- [ ] Live multi-account verification of Phase 2 flows on dev
+- [ ] Live multi-account verification of Phase 2 flows on dev (incl. live Places report failure path)
 
 ### Preserved for Phases 3–7
 - [ ] `/me` profile redesign (collapsed-by-default editing, clean IA hierarchy)
