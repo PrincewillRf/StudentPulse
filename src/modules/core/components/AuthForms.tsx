@@ -50,15 +50,21 @@ export function LoginForm() {
       ? {
           status: "error",
           message:
-            "That email link has expired or was already used. Log in, or request a new link below.",
+            "That email link has expired or was already used. If your account is already confirmed, log in below — otherwise request a new link.",
         }
-      : authError === "invalid"
+      : authError === "link_used_or_invalid"
         ? {
             status: "error",
             message:
-              "That sign-in link could not be verified. Request a new link and try again.",
+              "We could not finish opening that link in this browser. If you signed up in another browser or your email app pre-checked the link, your account may already be confirmed — try logging in below, or request a new link.",
           }
-        : null;
+        : authError === "invalid"
+          ? {
+              status: "error",
+              message:
+                "That sign-in link could not be verified. If you already confirmed your email, log in below — otherwise request a new link.",
+            }
+          : null;
   const [state, formAction, isPending] = useActionState(signInAction, INITIAL_STATE);
 
   return (

@@ -162,6 +162,7 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
       "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at"
     )
     .eq("id", postId)
+    .is("removed_at", null)
     .maybeSingle();
 
   if (error || !row) return null;
@@ -291,6 +292,7 @@ export async function fetchMyPosts(): Promise<FeedPost[]> {
       "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at"
     )
     .eq("author_id", userData.user.id)
+    .is("removed_at", null)
     .order("created_at", { ascending: false })
     .limit(50);
 

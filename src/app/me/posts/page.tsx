@@ -13,6 +13,8 @@ async function MyPostsContent() {
   await io();
   const posts = await fetchMyPosts();
 
+  const activePosts = posts.filter((post) => !post.removedAt);
+
   return (
     <div className="pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3 md:px-6">
@@ -33,7 +35,7 @@ async function MyPostsContent() {
         </Link>
       </div>
 
-      {posts.length === 0 ? (
+      {activePosts.length === 0 ? (
         <EmptyState
           title="You have not posted yet"
           description="Share a campus notice, event, deal, or lost item and it will show up here."
@@ -48,7 +50,7 @@ async function MyPostsContent() {
         />
       ) : (
         <ul className="divide-y divide-[var(--line)]">
-          {posts.map((post) => (
+          {activePosts.map((post) => (
             <li key={post.id} className="px-4 py-4 md:px-6">
               <Link href={`/posts/${post.id}`} className="block space-y-1.5 hover:opacity-85">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-soft)]">
@@ -57,12 +59,8 @@ async function MyPostsContent() {
                     {formatPostAge(post.createdAt)}
                   </span>
                   {post.isHiddenByReports ? (
-                    <span className="font-medium text-[var(--status-urgent)]">
-                      Hidden after reports (under review)
-                    </span>
-                  ) : post.removedAt ? (
                     <span className="font-medium text-[var(--status-pending)]">
-                      Removed
+                      Under review
                     </span>
                   ) : (
                     <span className="text-[var(--status-verified)]">Live</span>

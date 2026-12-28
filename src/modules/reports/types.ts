@@ -1,6 +1,7 @@
 /**
  * Shared types for the reports module.
- * Mirrors reports_reports in supabase/migrations/0004_comments_reports.sql.
+ * Mirrors reports_reports in supabase/migrations/0004_comments_reports.sql
+ * and grouped queue RPCs in 0016_phase2_reports_and_cleanup.sql.
  */
 
 export type ReportTargetType =
@@ -20,8 +21,7 @@ export const REPORT_REASONS = [
 
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-/** 3 reports from 3 distinct accounts hide a post or comment until admin review. */
-export const AUTO_HIDE_REPORT_THRESHOLD = 3;
+export type ReportResolutionStatus = "open" | "kept" | "hidden";
 
 export interface SubmitReportInput {
   targetType: ReportTargetType;
@@ -34,5 +34,39 @@ export interface SubmitReportInput {
 export interface SubmitReportResult {
   ok: true;
   reportCount: number;
-  autoHidden: boolean;
+  alreadyReported: boolean;
+}
+
+export interface IndividualReportItem {
+  reportId: string;
+  reporterId: string;
+  reporterName: string;
+  reason: ReportReason;
+  note: string | null;
+  status: ReportResolutionStatus;
+  createdAt: string;
+}
+
+export interface ReportPreviousActionItem {
+  logId: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ModerationReportGroup {
+  latestReportId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  campusId: string | null;
+  latestReason: ReportReason;
+  reportCount: number;
+  status: ReportResolutionStatus;
+  previewText: string | null;
+  isHidden: boolean;
+  latestReportedAt: string;
+  individualReports: IndividualReportItem[];
+  previousActions: ReportPreviousActionItem[];
 }

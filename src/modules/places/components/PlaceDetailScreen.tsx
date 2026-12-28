@@ -258,16 +258,18 @@ export function PlaceDetailScreen({
                 {isVerified ? "Unverify" : "Verify place"}
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPreview && !user) return openLoginPrompt("report this place");
-                setReportTarget({ type: "place", id: place.id, label: place.name });
-              }}
-              className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] px-3 text-[13px] text-[var(--text-soft)] hover:text-[var(--text)]"
-            >
-              Report
-            </button>
+            {!isOwner ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPreview && !user) return openLoginPrompt("report this place");
+                  setReportTarget({ type: "place", id: place.id, label: place.name });
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] px-3 text-[13px] text-[var(--text-soft)] hover:text-[var(--text)]"
+              >
+                Report
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -349,16 +351,18 @@ export function PlaceDetailScreen({
                     <span className="font-medium text-[var(--text)]">
                       {rv.authorName} · <span className="text-[var(--status-pending)]">{rv.rating} ★</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isPreview && !user) return openLoginPrompt("report this review");
-                        setReportTarget({ type: "review", id: rv.id, label: `Review by ${rv.authorName}` });
-                      }}
-                      className="min-h-[36px] cursor-pointer px-2 text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
-                    >
-                      Report
-                    </button>
+                    {!(user && rv.authorId === user.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isPreview && !user) return openLoginPrompt("report this review");
+                          setReportTarget({ type: "review", id: rv.id, label: `Review by ${rv.authorName}` });
+                        }}
+                        className="min-h-[36px] cursor-pointer px-2 text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
+                      >
+                        Report
+                      </button>
+                    ) : null}
                   </div>
                   <p className="text-[14px] text-[var(--text)]">{rv.comment}</p>
                 </li>
@@ -370,6 +374,7 @@ export function PlaceDetailScreen({
 
       {reportTarget ? (
         <ReportDialog
+          key={`${reportTarget.type}-${reportTarget.id}`}
           isOpen={true}
           targetType={reportTarget.type}
           targetId={reportTarget.id}

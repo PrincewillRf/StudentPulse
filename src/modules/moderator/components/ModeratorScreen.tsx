@@ -9,6 +9,10 @@ import { EmptyState } from "@/modules/core/components/StateViews";
 import { moderatorViewAnonymousAuthorAction } from "@/modules/complaints/complaints-actions";
 import type { AnonymousAuthorLookupResult } from "@/modules/complaints/types";
 import type { TempGrantDurationHours } from "@/modules/core/types";
+import { resolveReportAction } from "@/modules/admin/admin-actions";
+import { SEED_PREVIEW_REPORT_GROUPS } from "@/modules/admin/preview-store";
+import { ReportQueueList } from "@/modules/reports/components/ReportQueueList";
+import type { ModerationReportGroup, ReportReason } from "@/modules/reports/types";
 import {
   loadAuditLogPageAction,
   lookupUserByEmailAction,
@@ -50,7 +54,7 @@ import {
   type RollbackPreviewCounts,
 } from "../types";
 
-type ModTab = "modules" | "admins" | "grants" | "audit" | "safety";
+type ModTab = "reports" | "modules" | "admins" | "grants" | "audit" | "safety";
 
 const ASSIGNABLE_MODULES = [
   "profiles",
@@ -64,6 +68,7 @@ const ASSIGNABLE_MODULES = [
 ] as const;
 
 const TABS: { id: ModTab; label: string }[] = [
+  { id: "reports", label: "Reports" },
   { id: "modules", label: "Modules" },
   { id: "admins", label: "Admins" },
   { id: "grants", label: "Temp access" },
@@ -103,6 +108,7 @@ export function ModeratorScreen({
   serverGrants,
   serverAudit,
   serverEscalatedComplaints,
+  serverReports,
   serverPurgePreview,
 }: {
   isModerator: boolean;
@@ -112,15 +118,20 @@ export function ModeratorScreen({
   serverGrants: ModeratorTempGrantRow[];
   serverAudit: ModeratorAuditRow[];
   serverEscalatedComplaints: EscalatedComplaintRow[];
+  serverReports: ModerationReportGroup[];
   serverPurgePreview: PurgePreviewCounts;
 }) {
   use(io());
   const { isSupabaseReady } = useAuth();
   const isPreview = !isSupabaseReady;
 
-  const [activeTab, setActiveTab] = useState<ModTab>("modules");
+  const [activeTab, setActiveTab] = useState<ModTab>("reports");
   const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [reports, setReports] = useState<ModerationReportGroup[]>(
+    isPreview ? SEED_PREVIEW_REPORT_GROUPS : serverReports
+  );
 
   // State hydrated from server (or sample data in offline preview mode)
   const [modules, setModules] = useState<ModeratorModuleRow[]>(
@@ -205,6 +216,48 @@ export function ModeratorScreen({
 
   const showOk = (text: string) => setFeedback({ kind: "ok", text });
   const showError = (text: string) => setFeedback({ kind: "error", text });
+
+  // -- Reports queue handler --
+  const handleResolveReport = async (
+    item: ModerationReportGroup,
+    decision: "hide" | "keep",
+    reason: ReportReason
+  ) => {
+    setFeedback(null);
+    if (isPreview) {
+      setReports((prev) =>
+        prev.filter(
+          (r) => !(r.targetType === item.targetType && r.targetId === item.targetId)
+        )
+      );
+      showOk(
+        decision === "hide"
+          ? `Hidden (${reason}) and logged to audit log (preview).`
+          : "Kept item and cleared open reports (preview)."
+      );
+      return;
+    }
+
+    setBusyId(`rep-${item.targetType}-${item.targetId}`);
+    const res = await resolveReportAction({
+      reportId: item.latestReportId,
+      decision,
+      reason: decision === "hide" ? reason : undefined,
+    });
+    setBusyId(null);
+    if (!res.ok) return showError(res.message);
+
+    setReports((prev) =>
+      prev.filter(
+        (r) => !(r.targetType === item.targetType && r.targetId === item.targetId)
+      )
+    );
+    showOk(
+      decision === "hide"
+        ? `Item hidden (${reason}). Logged in audit log.`
+        : "Item kept. Open reports cleared and logged."
+    );
+  };
 
   // -- Modules handlers --
   const handleToggleModule = async (mod: ModeratorModuleRow) => {
@@ -651,7 +704,7 @@ export function ModeratorScreen({
                   : "text-[var(--text-soft)] hover:text-[var(--text)]"
               }`}
             >
-              {tab.label}
+              {tab.id === "reports" ? `Reports (${reports.length})` : tab.label}
               {isActive ? (
                 <span
                   className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-[2px] bg-[var(--brand-accent)]"
@@ -678,6 +731,27 @@ export function ModeratorScreen({
       ) : null}
 
       <div className="px-4 py-4 md:px-6">
+        {/* ================= REPORTS TAB ================= */}
+        {activeTab === "reports" ? (
+          reports.length === 0 ? (
+            <EmptyState
+              title="No open reports"
+              description="All reported posts, comments, places, reviews, and complaints have been reviewed."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[10px] border border-[var(--line)]">
+              <div className="border-b border-[var(--line)] bg-[var(--surface-info)] px-4 py-2.5 text-[12px] text-[var(--text-soft)]">
+                Reports are grouped by item so duplicate queue cards are avoided. Individual reports stay preserved inside each card, and reporting never auto-hides content.
+              </div>
+              <ReportQueueList
+                items={reports}
+                isBusy={busyId !== null && busyId.startsWith("rep-")}
+                onResolve={handleResolveReport}
+              />
+            </div>
+          )
+        ) : null}
+
         {/* ================= MODULES TAB ================= */}
         {activeTab === "modules" ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

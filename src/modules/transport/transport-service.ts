@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
 import { formatFareRangeSummary, getLagosDateString, summarizeRouteFares } from "./fare-utils";
@@ -89,7 +90,23 @@ export async function fetchFareBoardSummaries(): Promise<RouteFareSummary[]> {
     fetchTransportRoutes(),
     fetchPublicRouteVotes(),
   ]);
-  return routes.map((route) => summarizeRouteFares(route, votes));
+  if (votes.length === 0) {
+    return routes.map((route) => ({
+      route,
+      currentFare: null,
+      voteCount: 0,
+      ignoredOutliers: 0,
+      previousFare: null,
+      weeklyDelta: null,
+      deltaLabel: null,
+      deltaDirection: null,
+      spread: [],
+      hasEnoughVotes: false,
+    }));
+  }
+  await io();
+  const now = new Date();
+  return routes.map((route) => summarizeRouteFares(route, votes, now));
 }
 
 /**

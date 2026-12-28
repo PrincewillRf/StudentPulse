@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@/modules/profiles/profiles-service";
 import {
   fetchAdminDisputedNotices,
-  fetchAdminOpenReports,
+  fetchAdminReportGroups,
   fetchAdminSessionInfo,
   fetchMyAdminTempGrants,
   getAdminTimestampMs,
@@ -18,10 +19,11 @@ import { AdminScreen } from "@/modules/admin/components/AdminScreen";
 export const metadata: Metadata = { title: "Admin" };
 
 async function AdminContent() {
-  const [scope, reports, disputed, faculties, departments, tempGrants] =
+  await io();
+  const [scope, reportGroups, disputed, faculties, departments, tempGrants] =
     await Promise.all([
       fetchAdminSessionInfo(),
-      fetchAdminOpenReports(),
+      fetchAdminReportGroups(),
       fetchAdminDisputedNotices(),
       fetchActiveFaculties(),
       fetchActiveDepartments(),
@@ -32,7 +34,7 @@ async function AdminContent() {
   return (
     <AdminScreen
       serverScope={scope}
-      serverReports={reports}
+      serverReportGroups={reportGroups}
       serverDisputed={disputed}
       serverFaculties={faculties}
       serverDepartments={departments}

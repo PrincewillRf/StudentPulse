@@ -433,22 +433,6 @@ export function CommentsSection({
         targetId={reportTargetId ?? ""}
         campusId={postCampusId}
         onClose={() => setReportTargetId(null)}
-        onReported={({ autoHidden }) => {
-          if (autoHidden && reportTargetId) {
-            setComments((prev) =>
-              prev.map((c) =>
-                c.id === reportTargetId ? { ...c, isHiddenByReports: true } : c
-              )
-            );
-            if (isPreview) {
-              persistPreviewUpdate((all) =>
-                all.map((c) =>
-                  c.id === reportTargetId ? { ...c, isHiddenByReports: true } : c
-                )
-              );
-            }
-          }
-        }}
       />
     </section>
   );

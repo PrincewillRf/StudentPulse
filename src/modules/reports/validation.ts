@@ -1,5 +1,4 @@
 import {
-  AUTO_HIDE_REPORT_THRESHOLD,
   REPORT_REASONS,
   type ReportReason,
   type ReportTargetType,
@@ -15,8 +14,45 @@ const VALID_TARGETS = new Set<ReportTargetType>([
 ]);
 const VALID_REASONS = new Set<string>(REPORT_REASONS);
 
-export function shouldAutoHide(distinctReporterCount: number): boolean {
-  return distinctReporterCount >= AUTO_HIDE_REPORT_THRESHOLD;
+/**
+ * Maps Supabase/Postgres RPC errors to clear, actionable messages without
+ * leaking SQL internals, table names, or stack details.
+ */
+export function mapReportSubmissionError(error: {
+  code?: string;
+  message?: string;
+} | null | undefined): string {
+  const msg = (error?.message ?? "").toLowerCase();
+  const code = error?.code ?? "";
+
+  if (msg.includes("log in required")) {
+    return "Log in required to report content.";
+  }
+  if (msg.includes("reports module is currently switched off")) {
+    return "Reporting is currently turned off by a moderator.";
+  }
+  if (msg.includes("cannot report a place you added")) {
+    return "You cannot report a place you added.";
+  }
+  if (msg.includes("cannot report your own")) {
+    return "You cannot report your own content.";
+  }
+  if (msg.includes("not found") || code === "P0002") {
+    return "This item could not be found. It may have already been removed.";
+  }
+  if (msg.includes("unsupported report target") || msg.includes("pick a valid")) {
+    return "Invalid report details. Refresh the page and try again.";
+  }
+  if (code === "23505") {
+    return "You have already reported this item. It is queued for review.";
+  }
+  if (code === "42501") {
+    return "You are not allowed to submit this report.";
+  }
+  if (code === "PGRST202") {
+    return "Reporting is temporarily unavailable while database updates are pending.";
+  }
+  return "Could not submit your report right now. Please try again.";
 }
 
 export function validateReportInput(input: SubmitReportInput):

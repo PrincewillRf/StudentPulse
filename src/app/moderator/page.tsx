@@ -13,6 +13,7 @@ import {
   getServerTimestampMs,
   isCurrentUserModerator,
 } from "@/modules/moderator/moderator-service";
+import { fetchModerationReportGroups } from "@/modules/reports/reports-service";
 import { ModeratorScreen } from "@/modules/moderator/components/ModeratorScreen";
 import { AUDIT_PAGE_SIZE } from "@/modules/moderator/types";
 
@@ -33,6 +34,7 @@ async function ModeratorContent() {
         serverGrants={[]}
         serverAudit={[]}
         serverEscalatedComplaints={[]}
+        serverReports={[]}
         serverPurgePreview={{
           posts: 0,
           comments: 0,
@@ -45,13 +47,14 @@ async function ModeratorContent() {
     );
   }
 
-  const [modules, admins, grants, audit, escalatedComplaints, purgePreview] =
+  const [modules, admins, grants, audit, escalatedComplaints, reports, purgePreview] =
     await Promise.all([
       fetchModeratorModules(),
       fetchModeratorAdmins(),
       fetchModeratorTempGrants(),
       fetchModeratorAuditLog({ limit: AUDIT_PAGE_SIZE, offset: 0 }),
       fetchEscalatedComplaints(),
+      fetchModerationReportGroups("open"),
       fetchPurgePreviewCounts(),
     ]);
 
@@ -64,6 +67,7 @@ async function ModeratorContent() {
       serverGrants={grants}
       serverAudit={audit}
       serverEscalatedComplaints={escalatedComplaints}
+      serverReports={reports}
       serverPurgePreview={purgePreview}
     />
   );

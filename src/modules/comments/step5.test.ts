@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldAutoHide, validateReportInput } from "@/modules/reports/validation";
+import { mapReportSubmissionError, validateReportInput } from "@/modules/reports/validation";
 import {
   buildCommentTree,
   countDescendants,
@@ -96,12 +96,28 @@ describe("comments tree, hide count, and validation", () => {
   });
 });
 
-describe("reports validation and 3-report auto-hide threshold", () => {
-  it("auto-hides at 3 or more distinct reporters", () => {
-    expect(shouldAutoHide(0)).toBe(false);
-    expect(shouldAutoHide(2)).toBe(false);
-    expect(shouldAutoHide(3)).toBe(true);
-    expect(shouldAutoHide(5)).toBe(true);
+describe("reports validation and safe RPC error mapping", () => {
+  it("maps known RPC errors safely without leaking SQL internals", () => {
+    expect(
+      mapReportSubmissionError({
+        code: "42501",
+        message: "You cannot report a place you added.",
+      })
+    ).toBe("You cannot report a place you added.");
+
+    expect(
+      mapReportSubmissionError({
+        code: "P0001",
+        message: "The reports module is currently switched off.",
+      })
+    ).toBe("Reporting is currently turned off by a moderator.");
+
+    expect(
+      mapReportSubmissionError({
+        code: "42P01",
+        message: 'relation "public.reports_reports" does not exist',
+      })
+    ).toBe("Could not submit your report right now. Please try again.");
   });
 
   it("validates report reason and target type", () => {

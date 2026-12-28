@@ -1,8 +1,8 @@
-import { AUTO_HIDE_REPORT_THRESHOLD, type ReportReason, type ReportTargetType } from "./types";
+import type { ReportReason, ReportTargetType } from "./types";
 
 /**
  * Local preview report tracking used ONLY when .env.local is absent.
- * Allows testing the 3-account auto-hide threshold without Supabase.
+ * Preserves individual reports without auto-hiding reported content.
  */
 
 export interface PreviewReport {
@@ -30,7 +30,7 @@ export function loadPreviewReports(): PreviewReport[] {
 
 export function addPreviewReport(report: PreviewReport): {
   distinctCount: number;
-  autoHidden: boolean;
+  alreadyReported: boolean;
 } {
   const existing = loadPreviewReports();
   const alreadyReported = existing.some(
@@ -59,6 +59,6 @@ export function addPreviewReport(report: PreviewReport): {
 
   return {
     distinctCount: distinct,
-    autoHidden: distinct >= AUTO_HIDE_REPORT_THRESHOLD,
+    alreadyReported,
   };
 }

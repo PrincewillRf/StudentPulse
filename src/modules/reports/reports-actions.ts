@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
-import { validateReportInput } from "./validation";
+import { mapReportSubmissionError, validateReportInput } from "./validation";
 import type { SubmitReportInput, SubmitReportResult } from "./types";
 
 /**
  * Submits a report via the parameterized reports_submit RPC.
- * 3 reports from 3 distinct accounts automatically hide the post or comment.
+ * Submitting a report never auto-hides content; it enters both Admin and
+ * Moderator review queues immediately.
  */
 export async function submitReportAction(
   input: SubmitReportInput
@@ -36,18 +37,41 @@ export async function submitReportAction(
     p_note: d.note ?? null,
   });
 
-  if (error || !data) {
+  if (error) {
     return {
       ok: false,
-      message: "Could not submit your report right now. Try again.",
+      message: mapReportSubmissionError(error),
     };
   }
 
-  const parsed = data as { report_count?: number; auto_hidden?: boolean };
+  if (!data) {
+    return {
+      ok: false,
+      message: "Report was not confirmed by the server. Please try again.",
+    };
+  }
+
+  const parsed = data as {
+    report_count?: number;
+    already_reported?: boolean;
+  };
   revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/moderator");
+  if (d.targetType === "place") {
+    revalidatePath("/places");
+    revalidatePath(`/places/${d.targetId}`);
+  } else if (d.targetType === "review") {
+    revalidatePath("/places");
+  } else if (d.targetType === "complaint") {
+    revalidatePath("/complaints");
+  } else if (d.targetType === "post") {
+    revalidatePath(`/posts/${d.targetId}`);
+  }
+
   return {
     ok: true,
     reportCount: Number(parsed.report_count ?? 1),
-    autoHidden: Boolean(parsed.auto_hidden),
+    alreadyReported: Boolean(parsed.already_reported),
   };
 }

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
-import { REPORT_REASONS, type ReportReason } from "@/modules/reports/types";
+import { REPORT_REASONS, type ModerationReportGroup, type ReportReason } from "@/modules/reports/types";
+import { ReportQueueList } from "@/modules/reports/components/ReportQueueList";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
 import {
   loadPreviewDepartments,
@@ -29,10 +30,9 @@ import {
 import {
   PREVIEW_ADMIN_SCOPE,
   SEED_PREVIEW_DISPUTED,
-  SEED_PREVIEW_REPORTS,
+  SEED_PREVIEW_REPORT_GROUPS,
 } from "../preview-store";
 import type {
-  AdminReportQueueItem,
   AdminScopeBannerInfo,
   AdminTempGrantRow,
 } from "../types";
@@ -64,25 +64,18 @@ const TEMP_PRIVILEGE_OPTIONS = [
   { value: "bulk_name_cleanup", label: "Bulk faculty/department name cleanup" },
 ] as const;
 
-function getReportTargetHref(item: AdminReportQueueItem): string | null {
-  if (item.targetType === "post") return `/posts/${item.targetId}`;
-  if (item.targetType === "place") return `/places/${item.targetId}`;
-  if (item.targetType === "complaint") return `/complaints`;
-  return null;
-}
-
 /**
  * Step 6 Minimal Admin console:
  * - Visible ONLY to admins and moderators (enforced in DB and screen).
  * - Scope banner at top naming exact assigned campuses & modules.
- * - Reports queue (posts & comments) + Disputed notices (marked separately).
+ * - Grouped reports queue + Disputed notices (marked separately).
  * - Actions labelled Hide (soft delete + reason) and Keep on every queue.
  * - Name management: rename or merge faculty/department records on own campuses.
  * - No freeze, rollback, or temporary-privilege controls (moderator-only / Step 8).
  */
 export function AdminScreen({
   serverScope,
-  serverReports,
+  serverReportGroups,
   serverDisputed,
   serverFaculties,
   serverDepartments,
@@ -90,7 +83,7 @@ export function AdminScreen({
   renderedAtMs = 0,
 }: {
   serverScope: AdminScopeBannerInfo | null;
-  serverReports: AdminReportQueueItem[];
+  serverReportGroups: ModerationReportGroup[];
   serverDisputed: DisputedNoticeItem[];
   serverFaculties: FacultyRecord[];
   serverDepartments: DepartmentRecord[];
@@ -103,8 +96,8 @@ export function AdminScreen({
   const effectiveScope = isPreview ? PREVIEW_ADMIN_SCOPE : serverScope;
 
   const [tab, setTab] = useState<AdminTab>("queue");
-  const [reports, setReports] = useState<AdminReportQueueItem[]>(
-    isPreview ? SEED_PREVIEW_REPORTS : serverReports
+  const [reports, setReports] = useState<ModerationReportGroup[]>(
+    isPreview ? SEED_PREVIEW_REPORT_GROUPS : serverReportGroups
   );
   const [disputed, setDisputed] = useState<DisputedNoticeItem[]>(
     isPreview ? SEED_PREVIEW_DISPUTED : serverDisputed
@@ -188,41 +181,50 @@ export function AdminScreen({
   }
 
   const handleResolveReport = async (
-    item: AdminReportQueueItem,
-    decision: "hide" | "keep"
+    item: ModerationReportGroup,
+    decision: "hide" | "keep",
+    reason: ReportReason
   ) => {
     setStatusMsg(null);
     setIsBusy(true);
     try {
       if (isPreview) {
-        setReports((prev) => prev.filter((r) => r.reportId !== item.reportId));
+        setReports((prev) =>
+          prev.filter(
+            (r) => !(r.targetType === item.targetType && r.targetId === item.targetId)
+          )
+        );
         setExpandedKey(null);
         setStatusMsg({
           kind: "ok",
           text:
             decision === "hide"
-              ? `Hidden (${hideReason}) and logged to audit log (preview).`
-              : "Kept item and cleared open report (preview).",
+              ? `Hidden (${reason}) and logged to audit log (preview).`
+              : "Kept item and cleared open reports (preview).",
         });
         return;
       }
 
       const res = await resolveReportAction({
-        reportId: item.reportId,
+        reportId: item.latestReportId,
         decision,
-        reason: decision === "hide" ? hideReason : undefined,
+        reason: decision === "hide" ? reason : undefined,
       });
       if (!res.ok) {
         setStatusMsg({ kind: "error", text: res.message });
         return;
       }
-      setReports((prev) => prev.filter((r) => r.reportId !== item.reportId));
+      setReports((prev) =>
+        prev.filter(
+          (r) => !(r.targetType === item.targetType && r.targetId === item.targetId)
+        )
+      );
       setExpandedKey(null);
       setStatusMsg({
         kind: "ok",
         text:
           decision === "hide"
-            ? `Item hidden (${hideReason}). Audit log updated.`
+            ? `Item hidden (${reason}). Audit log updated.`
             : "Item kept. Audit log updated.",
       });
     } finally {
@@ -495,106 +497,17 @@ export function AdminScreen({
             description="No open abuse reports or disputed notices in your assigned campuses."
           />
         ) : (
-          <ul className="mt-2 divide-y divide-[var(--line)]">
-            {/* Abuse reports */}
-            {scopedReports.map((item) => {
-              const key = `rep-${item.reportId}`;
-              const expanded = expandedKey === key;
-              return (
-                <li key={key} className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedKey(expanded ? null : key)}
-                    className="flex min-h-[44px] w-full cursor-pointer items-start justify-between gap-3 text-left"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                        <span className="font-semibold text-[var(--status-urgent)]">
-                          Abuse report · {item.targetType}
-                        </span>
-                        <span className="text-[var(--text-soft)]">
-                          {item.reason} · {item.reporterCount}{" "}
-                          {item.reporterCount === 1 ? "report" : "reports"}
-                        </span>
-                        {item.isAutoHidden ? (
-                          <span className="font-medium text-[var(--status-urgent)]">
-                            Auto-hidden
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-1 truncate text-[15px] text-[var(--text)]">
-                        {truncatePreview(item.previewText)}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-[12px] text-[var(--brand-primary)]">
-                      {expanded ? "Close" : "Review"}
-                    </span>
-                  </button>
+          <div className="mt-2">
+            {/* Grouped abuse reports (one card per target, individual reports nested) */}
+            {scopedReports.length > 0 ? (
+              <ReportQueueList
+                items={scopedReports}
+                isBusy={isBusy}
+                onResolve={handleResolveReport}
+              />
+            ) : null}
 
-                  {expanded ? (
-                    <div className="mt-3 space-y-3 rounded-[8px] border border-[var(--line)] p-3">
-                      <p className="text-[15px] text-[var(--text)]">
-                        {item.previewText ?? "(No text preview)"}
-                      </p>
-                      {getReportTargetHref(item) ? (
-                        <Link
-                          href={getReportTargetHref(item) as string}
-                          className="inline-flex text-[13px] font-medium text-[var(--brand-primary)] underline"
-                        >
-                          Open {item.targetType}
-                        </Link>
-                      ) : null}
-                      {item.note ? (
-                        <p className="text-[12px] text-[var(--text-soft)]">
-                          Reporter note: {item.note}
-                        </p>
-                      ) : null}
-
-                      <div>
-                        <label
-                          htmlFor={`hide-reason-${item.reportId}`}
-                          className="block text-[12px] font-medium text-[var(--text)]"
-                        >
-                          Reason if hiding
-                        </label>
-                        <select
-                          id={`hide-reason-${item.reportId}`}
-                          value={hideReason}
-                          onChange={(e) => setHideReason(e.target.value as ReportReason)}
-                          className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px]"
-                        >
-                          {REPORT_REASONS.map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleResolveReport(item, "hide")}
-                          className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[8px] bg-[var(--status-urgent)] px-4 text-[15px] font-medium text-white disabled:opacity-60"
-                        >
-                          Hide
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleResolveReport(item, "keep")}
-                          className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] font-medium text-[var(--text)] disabled:opacity-60"
-                        >
-                          Keep
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-
+            <ul className="divide-y divide-[var(--line)]">
             {/* Disputed notices (marked separately from abuse reports) */}
             {disputed.map((item) => {
               const key = `disp-${item.postId}`;
@@ -670,7 +583,8 @@ export function AdminScreen({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+          </div>
         )
       ) : tab === "request" ? (
         <div className="space-y-6 px-4 py-4">

@@ -122,6 +122,9 @@ export async function deleteOwnPostAction(
   }
 
   revalidatePath("/");
+  revalidatePath("/me/posts");
+  revalidatePath("/me/saved");
+  revalidatePath(`/posts/${postId}`);
   return { ok: true };
 }
 

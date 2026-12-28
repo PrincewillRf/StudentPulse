@@ -293,7 +293,7 @@ export function FeedScreen({
           {!isSupabaseReady
             ? "Preview mode (sample posts)"
             : isLoggedIn
-              ? `Signed in as ${user?.email}`
+              ? "Signed in"
               : "Reading as guest"}
         </span>
         {isLoggedIn || !isSupabaseReady ? (

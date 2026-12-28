@@ -6,7 +6,12 @@ import {
 } from "@/modules/core/core-service";
 import { fetchDisputedNotices } from "@/modules/feed/feed-service";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
-import type { ReportReason, ReportTargetType } from "@/modules/reports/types";
+import { fetchModerationReportGroups } from "@/modules/reports/reports-service";
+import type {
+  ModerationReportGroup,
+  ReportReason,
+  ReportTargetType,
+} from "@/modules/reports/types";
 import type {
   AdminReportQueueItem,
   AdminScopeBannerInfo,
@@ -83,6 +88,10 @@ export async function fetchAdminOpenReports(): Promise<AdminReportQueueItem[]> {
     isAutoHidden: Boolean(row.is_auto_hidden),
     createdAt: row.created_at,
   }));
+}
+
+export async function fetchAdminReportGroups(): Promise<ModerationReportGroup[]> {
+  return fetchModerationReportGroups("open");
 }
 
 export async function fetchAdminDisputedNotices(): Promise<DisputedNoticeItem[]> {

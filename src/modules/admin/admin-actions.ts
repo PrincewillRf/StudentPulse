@@ -37,10 +37,11 @@ export async function resolveReportAction(input: {
   });
 
   if (error) {
-    return { ok: false, message: "Could not apply action. Check your admin scope." };
+    return { ok: false, message: "Could not apply action. Check your admin or moderator access." };
   }
 
   revalidatePath("/admin");
+  revalidatePath("/moderator");
   revalidatePath("/");
   revalidatePath("/places");
   revalidatePath("/complaints");

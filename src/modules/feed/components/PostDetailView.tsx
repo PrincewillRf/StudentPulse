@@ -55,7 +55,7 @@ export function PostDetailView({
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
 
-  if (!post) {
+  if (!post || post.removedAt) {
     return (
       <div className="px-4 py-12 text-center">
         <h1 className="text-[18px] font-semibold text-[var(--text)]">
@@ -368,19 +368,6 @@ export function PostDetailView({
         targetId={post.id}
         campusId={post.audienceCampuses[0] ?? post.whereCampusId}
         onClose={() => setReportOpen(false)}
-        onReported={({ autoHidden }) => {
-          if (autoHidden) {
-            setStatusMessage(
-              "This post received 3 reports and is now hidden until an admin reviews it."
-            );
-            if (isPreview) {
-              const all = loadPreviewPosts().map((p) =>
-                p.id === post.id ? { ...p, isHiddenByReports: true, reportCount: 3 } : p
-              );
-              savePreviewPosts(all);
-            }
-          }
-        }}
       />
 
       {confirmDelete ? (

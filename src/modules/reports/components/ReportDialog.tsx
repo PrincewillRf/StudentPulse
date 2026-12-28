@@ -26,7 +26,7 @@ export function ReportDialog({
   targetId: string;
   campusId?: string | null;
   onClose: () => void;
-  onReported?: (result: { reportCount: number; autoHidden: boolean }) => void;
+  onReported?: (result: { reportCount: number; alreadyReported: boolean }) => void;
 }) {
   const { user, isSupabaseReady } = useAuth();
   const isPreview = !isSupabaseReady;
@@ -39,6 +39,14 @@ export function ReportDialog({
 
   if (!isOpen) return null;
 
+  const resetAndClose = () => {
+    setResultMsg(null);
+    setErrorMsg(null);
+    setNote("");
+    setReason("Spam");
+    onClose();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -47,8 +55,7 @@ export function ReportDialog({
 
     try {
       if (isPreview) {
-        // Rotate simulated reporter ID in preview mode so owner can test the 3-report auto-hide rule.
-        const reporterId = `preview-reporter-${Date.now()}`;
+        const reporterId = "preview-user";
         const res = addPreviewReport({
           reporterId,
           targetType,
@@ -58,11 +65,14 @@ export function ReportDialog({
           createdAt: new Date().toISOString(),
         });
         setResultMsg(
-          res.autoHidden
-            ? `Report saved (${res.distinctCount} reports). This item is now hidden until an admin reviews it.`
-            : `Report saved (${res.distinctCount} of 3 reports needed to auto-hide).`
+          res.alreadyReported
+            ? "You have already reported this item. Your report is open for review."
+            : "Report saved (preview). Admins and moderators can now review it."
         );
-        onReported?.({ reportCount: res.distinctCount, autoHidden: res.autoHidden });
+        onReported?.({
+          reportCount: res.distinctCount,
+          alreadyReported: res.alreadyReported,
+        });
         return;
       }
 
@@ -85,11 +95,16 @@ export function ReportDialog({
       }
 
       setResultMsg(
-        res.autoHidden
-          ? "Report submitted. Because 3 accounts reported this item, it is now hidden until an admin reviews it."
-          : "Report submitted. Thank you for helping keep StudentPulse helpful."
+        res.alreadyReported
+          ? "You have already reported this item. It is currently in the review queue."
+          : "Report submitted. Admins and moderators will review it."
       );
-      onReported?.({ reportCount: res.reportCount, autoHidden: res.autoHidden });
+      onReported?.({
+        reportCount: res.reportCount,
+        alreadyReported: res.alreadyReported,
+      });
+    } catch {
+      setErrorMsg("Network error while submitting your report. Please try again.");
     } finally {
       setIsBusy(false);
     }
@@ -101,7 +116,7 @@ export function ReportDialog({
       aria-modal="true"
       aria-labelledby="report-dialog-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+      onClick={resetAndClose}
     >
       <div
         className="w-full max-w-md rounded-t-[12px] bg-[var(--bg)] p-6 sm:rounded-[12px]"
@@ -114,7 +129,7 @@ export function ReportDialog({
           Report {targetType}
         </h2>
         <p className="mt-1 text-[12px] text-[var(--text-soft)]">
-          3 reports from 3 different accounts hide this item until an admin reviews it.
+          Reports are sent to admins and moderators for review. Reporting an item does not automatically hide it.
         </p>
 
         {resultMsg ? (
@@ -127,11 +142,7 @@ export function ReportDialog({
             </p>
             <button
               type="button"
-              onClick={() => {
-                setResultMsg(null);
-                setNote("");
-                onClose();
-              }}
+              onClick={resetAndClose}
               className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white"
             >
               Done
@@ -187,7 +198,7 @@ export function ReportDialog({
                 maxLength={300}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Add helpful context for admins..."
+                placeholder="Add helpful context for admins and moderators..."
                 className="mt-1 block w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[15px]"
               />
             </div>
@@ -203,7 +214,7 @@ export function ReportDialog({
               <button
                 type="button"
                 disabled={isBusy}
-                onClick={onClose}
+                onClick={resetAndClose}
                 className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
               >
                 Cancel

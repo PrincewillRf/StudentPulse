@@ -90,3 +90,34 @@ WHERE id = 'messages';
 | 17–20 Oct 2026 | Claude (chat) | Design, brief v3, Section 7 technical plan, stack locked. | Start Setup |
 | 26 Dec 2026 | Antigravity (Gemini) | Steps 1–11 built, migrations `0001`–`0012` applied on dev, responsive layout, Vercel deployed. | Full wiring & audit |
 | 27 Dec 2026 | Antigravity (Gemini) | Applied approved stabilisation sequence on `studentpulse-dev`: disabled `messages` (`is_enabled = false`), verified & Git-linked official Vercel project `studentpulse` (`studentpulse-sooty.vercel.app`, `NEXT_PUBLIC_INSTITUTION_ID=ebsu`, `NEXT_PUBLIC_SITE_URL`), verified `0014`, applied & verified `0015_security_and_notifications_polish.sql` (incl. `core_get_role` revoke from `anon`), kept `studentpulse-live` and duplicate Vercel project untouched. | Complete 15-point manual checklist, seed places, buy `studentpulse.ng`, legal review. |
+| 28 Dec 2026 | Antigravity (Gemini) | Phase 2 completed locally: fixed Next.js 16.5.3 Cache Components build errors (`/admin` `io()`, transport `new Date()`), removed signed-in email from feed, excluded deleted posts from My Posts & post detail, updated auth callback (`code`, `token_hash`, existing-session recovery), fixed Places self-report UI & safe RPC error mapping, removed 3-report auto-hide, added grouped `ReportQueueList` + Moderator Reports tab, created proposed `0016_phase2_reports_and_cleanup.sql`. | Review & apply `0016` to `studentpulse-dev`; manual Phase 2 check; then Phase 3. |
+
+## 3.6 Persistent master checklist (Phases 2–7)
+
+### Phase 2 — Completed in repo (pending `0016` apply on `studentpulse-dev` + live verification)
+- [x] Fix Next.js 16.5.3 Cache Components production build (`/admin` `await io()`, `fetchFareBoardSummaries()` empty guard + `await io()`)
+- [x] Remove signed-in email from feed bar (`FeedScreen.tsx`)
+- [x] Exclude author-deleted / removed posts from My Posts & post detail (`feed-service.ts`, `/me/posts`, `PostDetailView.tsx`, `feed-actions.ts`)
+- [x] Fix auth confirmation callback (`code`, `token_hash`, existing session recovery, clear login recovery copy)
+- [x] Fix Places reporting UI & safe RPC error mapping (`PlaceDetailScreen.tsx`, `reports-actions.ts`, `ReportDialog.tsx`, `validation.ts`)
+- [x] Remove 3-report auto-hide policy (UI + preview store + proposed `0016_phase2_reports_and_cleanup.sql`)
+- [x] Add shared grouped `ReportQueueList` and Moderator **Reports** tab (`/moderator` & `/admin`)
+- [ ] Apply & verify `supabase/migrations/0016_phase2_reports_and_cleanup.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
+- [ ] Live multi-account verification of Phase 2 flows on dev
+
+### Preserved for Phases 3–7
+- [ ] `/me` profile redesign (collapsed-by-default editing, clean IA hierarchy)
+- [ ] Move account deletion into protected Danger Zone with confirmation + reauthentication review
+- [ ] Display-name propagation audit across older posts, comments, replies, reviews, places, complaints
+- [ ] Strict 30-minute post edit deadline (DB/backend trigger/policy + UI countdown & expiry message)
+- [ ] Voting rule: 1 initial vote + max 2 changes per item per `Africa/Lagos` calendar day (DB-enforced + concurrency-safe + remaining counter UI)
+- [ ] Frozen Admin console displaying exact message: `Admin console access freezed, Contact relevant authorities for resolution`
+- [ ] Moderator inspection & undo of eligible Admin actions + double-undo race verification
+- [ ] Account deletion and reauthentication limitations review
+- [ ] Notification event wiring audit (confirm real callers & duplicate prevention)
+- [ ] Missing My Complaints navigation/view (subject to existing product requirements)
+- [ ] Transport fare complaint moderation UI (`transport_set_fare_complaint_visibility()`)
+- [ ] MFA and backup Moderator access review
+- [ ] Places seed-data quality baseline (15–20 verified/clearly labelled dev places per campus)
+- [ ] Responsive (`360px`, `768px`, `1280px`) and low-bandwidth testing
+
