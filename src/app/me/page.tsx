@@ -29,7 +29,7 @@ async function MeContent() {
   const followEntrySlot = (
     <Link
       href="/notifications"
-      className="flex min-h-[44px] items-center justify-between rounded-[8px] border border-[var(--line)] px-4 text-[15px] font-medium text-[var(--text)] hover:bg-[var(--surface-info)]"
+      className="flex min-h-[48px] items-center justify-between text-[15px] text-[var(--text)] hover:text-[var(--brand-primary)]"
     >
       <span>Following &amp; notifications</span>
       <span className="flex items-center gap-2">
@@ -38,7 +38,7 @@ async function MeContent() {
             {unreadCount}
           </span>
         ) : null}
-        <span aria-hidden="true">→</span>
+        <span className="text-[var(--text-soft)]" aria-hidden="true">→</span>
       </span>
     </Link>
   );
@@ -46,7 +46,7 @@ async function MeContent() {
   const adminEntrySlot = adminScope ? (
     <Link
       href="/admin"
-      className="flex min-h-[44px] items-center justify-between rounded-[8px] border border-[var(--line)] px-4 text-[15px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
+      className="flex min-h-[48px] items-center justify-between rounded-[8px] border border-[var(--line)] px-4 text-[15px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
     >
       <span>Admin console</span>
       <span aria-hidden="true">→</span>
@@ -56,7 +56,7 @@ async function MeContent() {
   const moderatorEntrySlot = isModerator ? (
     <Link
       href="/moderator"
-      className="flex min-h-[44px] items-center justify-between rounded-[8px] border border-[var(--brand-primary)] bg-[var(--surface-info)]/50 px-4 text-[15px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
+      className="flex min-h-[48px] items-center justify-between rounded-[8px] border border-[var(--brand-primary)] bg-[var(--surface-info)]/50 px-4 text-[15px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
     >
       <span>Moderator console</span>
       <span aria-hidden="true">→</span>

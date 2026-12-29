@@ -68,7 +68,16 @@ export async function saveProfileAction(input: {
   }
 
   revalidatePath("/me");
+  revalidatePath("/me/posts");
+  revalidatePath("/me/saved");
   revalidatePath("/");
+  revalidatePath("/posts", "layout");
+  revalidatePath("/places", "layout");
+  revalidatePath("/transport", "layout");
+  revalidatePath("/complaints");
+  revalidatePath("/notifications");
+  revalidatePath("/admin");
+  revalidatePath("/moderator");
   return { status: "success", message: "Profile saved." };
 }
 
@@ -227,15 +236,43 @@ export async function createDepartmentRecordAction(input: {
  * Note: deleting the auth.users email row also requires a server-side admin
  * auth call when SUPABASE_SERVICE_ROLE_KEY is configured in production.
  */
-export async function deleteOwnAccountAction(): Promise<ProfileActionResult> {
+export async function deleteOwnAccountAction(input: {
+  confirmText: string;
+  password: string;
+}): Promise<ProfileActionResult> {
+  if (input.confirmText.trim() !== "DELETE") {
+    return {
+      status: "error",
+      message: "Type DELETE exactly to confirm account deletion.",
+    };
+  }
+  if (!input.password) {
+    return {
+      status: "error",
+      message: "Enter your current password to confirm account deletion.",
+    };
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { status: "error", message: "Supabase is not configured yet." };
   }
 
   const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) {
+  if (!userData.user?.email) {
     return { status: "error", message: "Log in required." };
+  }
+
+  // Reauthenticate before performing irreversible anonymisation.
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: userData.user.email,
+    password: input.password,
+  });
+  if (reauthError) {
+    return {
+      status: "error",
+      message: "Password verification failed. Account was not deleted.",
+    };
   }
 
   const { error } = await supabase.rpc("profiles_anonymize_own_account");
@@ -245,6 +282,13 @@ export async function deleteOwnAccountAction(): Promise<ProfileActionResult> {
       message: "Could not delete your account right now. Try again.",
     };
   }
+
+  revalidatePath("/me");
+  revalidatePath("/");
+  revalidatePath("/posts", "layout");
+  revalidatePath("/places", "layout");
+  revalidatePath("/transport", "layout");
+  revalidatePath("/complaints");
 
   await supabase.auth.signOut();
   redirect("/");
