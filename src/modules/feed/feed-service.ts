@@ -4,9 +4,13 @@ import {
   fetchActiveFaculties,
   fetchPublicDisplayNames,
 } from "@/modules/profiles/profiles-service";
+import { isValidFeedCursor } from "./feed-utils";
 import type {
   DisputedNoticeItem,
+  FeedCursor,
+  FeedPageResult,
   FeedPost,
+  FeedQueryOptions,
   LostKind,
   NoticeVoteChoice,
   PostType,
@@ -15,8 +19,35 @@ import type {
 /**
  * Parameterized server-side read helpers for the feed module.
  * Reads from feed_public_posts (masks lost_contact for guests).
- * Uses ONLY profiles' named interfaces.
+ * Uses ONLY profiles' named interfaces (profiles_public_directory).
+ *
+ * Reply counts note: accurate counts excluding hidden_by_poster beyond
+ * PostgREST's 1000-row cap require a SQL aggregate view/RPC migration
+ * (not permitted in this redesign), so feed queries omit reply counts
+ * rather than risking N+1 queries or silent truncation.
  */
+
+const FEED_POST_SELECT =
+  "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at";
+
+const MAX_CAMPUS_SCAN_BATCHES = 4;
+
+const ALLOWED_POST_TYPES: ReadonlySet<PostType> = new Set([
+  "notice",
+  "event",
+  "deal",
+  "lost",
+  "other",
+]);
+
+function sanitizeSearchTerm(raw: string): string {
+  return raw
+    .trim()
+    .slice(0, 80)
+    .replace(/[,()%\\*]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 async function buildNarrowNameMaps(
   rows: Array<{
@@ -41,34 +72,52 @@ async function buildNarrowNameMaps(
   };
 }
 
-export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
+interface FeedRow {
+  id: string;
+  author_id: string;
+  type: string;
+  body: string;
+  where_campus_id: string | null;
+  where_spot: string | null;
+  event_date: string | null;
+  event_time: string | null;
+  event_end_date: string | null;
+  event_venue: string | null;
+  lost_kind: string | null;
+  lost_date: string | null;
+  lost_contact: string | null;
+  is_all_campuses: boolean;
+  narrow_faculty_id: string | null;
+  narrow_department_id: string | null;
+  narrow_levels: number[] | null;
+  has_photo: boolean | null;
+  report_count: number | null;
+  is_hidden_by_reports: boolean | null;
+  removed_at: string | null;
+  removal_source: "author_delete" | "admin_hide" | "moderator_hide" | null;
+  created_at: string;
+  updated_at: string;
+}
 
-  const safeLimit = Math.max(1, Math.min(limit, 100));
-
-  const { data: rows, error } = await supabase
-    .from("feed_public_posts")
-    .select(
-      "id, author_id, type, body, where_campus_id, where_spot, event_date, event_time, event_end_date, event_venue, lost_kind, lost_date, lost_contact, is_all_campuses, narrow_faculty_id, narrow_department_id, narrow_levels, has_photo, report_count, is_hidden_by_reports, removed_at, removal_source, created_at, updated_at"
-    )
-    .is("removed_at", null)
-    .eq("is_hidden_by_reports", false)
-    .order("created_at", { ascending: false })
-    .limit(safeLimit);
-
-  if (error || !rows || rows.length === 0) return [];
+async function hydrateFeedRows(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  rows: FeedRow[],
+  preloadedAudienceMap?: Map<string, string[]>
+): Promise<FeedPost[]> {
+  if (rows.length === 0) return [];
 
   const postIds = rows.map((r) => r.id);
   const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
   const noticeIds = rows.filter((r) => r.type === "notice").map((r) => r.id);
 
-  const [{ data: audienceRows }, publicProfiles, { data: userData }, narrowMaps] =
+  const [audienceRes, publicProfiles, { data: userData }, narrowMaps] =
     await Promise.all([
-      supabase
-        .from("feed_post_audiences")
-        .select("post_id, campus_id")
-        .in("post_id", postIds),
+      preloadedAudienceMap
+        ? Promise.resolve({ data: null })
+        : supabase
+            .from("feed_post_audiences")
+            .select("post_id, campus_id")
+            .in("post_id", postIds),
       fetchPublicDisplayNames(authorIds),
       supabase.auth.getUser(),
       buildNarrowNameMaps(rows),
@@ -103,11 +152,13 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
     }
   }
 
-  const audienceMap = new Map<string, string[]>();
-  for (const a of audienceRows ?? []) {
-    const existing = audienceMap.get(a.post_id) ?? [];
-    existing.push(a.campus_id);
-    audienceMap.set(a.post_id, existing);
+  const audienceMap = preloadedAudienceMap ?? new Map<string, string[]>();
+  if (!preloadedAudienceMap) {
+    for (const a of audienceRes.data ?? []) {
+      const existing = audienceMap.get(a.post_id) ?? [];
+      existing.push(a.campus_id);
+      audienceMap.set(a.post_id, existing);
+    }
   }
 
   const authorMap = new Map(publicProfiles.map((p) => [p.userId, p.displayName]));
@@ -149,6 +200,152 @@ export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
     disputeCount: voteCountsMap.get(row.id)?.dispute ?? 0,
     myVote: myVotesMap.get(row.id) ?? null,
   }));
+}
+
+/**
+ * Fetches one page of feed posts ordered newest-first (created_at DESC, id DESC)
+ * with keyset cursor pagination and server-side filters.
+ * No client shuffling; no N+1 queries.
+ */
+export async function fetchFeedPostsPage(
+  options: FeedQueryOptions = {}
+): Promise<FeedPageResult> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { posts: [], nextCursor: null, hasMore: false };
+
+  const safeLimit = Math.max(1, Math.min(options.limit ?? 20, 50));
+  const campusFilter = options.campusId?.trim() || null;
+  const facultyFilter = options.facultyId?.trim() || null;
+  const departmentFilter = options.departmentId?.trim() || null;
+  const typeFilter =
+    options.type && ALLOWED_POST_TYPES.has(options.type) ? options.type : null;
+  const searchTerm = options.searchQuery
+    ? sanitizeSearchTerm(options.searchQuery)
+    : "";
+
+  let activeCursor: FeedCursor | null = isValidFeedCursor(options.cursor)
+    ? { createdAt: options.cursor.createdAt, id: options.cursor.id }
+    : null;
+
+  const collectedRows: FeedRow[] = [];
+  const audienceMap = new Map<string, string[]>();
+  let exhausted = false;
+  let hasMore = false;
+
+  const maxBatches = campusFilter ? MAX_CAMPUS_SCAN_BATCHES : 1;
+  const batchLimit = campusFilter
+    ? Math.min(100, Math.max(safeLimit * 3, 40))
+    : safeLimit + 1;
+
+  for (let batch = 0; batch < maxBatches; batch += 1) {
+    let query = supabase
+      .from("feed_public_posts")
+      .select(FEED_POST_SELECT)
+      .is("removed_at", null)
+      .eq("is_hidden_by_reports", false)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(batchLimit);
+
+    if (typeFilter) {
+      query = query.eq("type", typeFilter);
+    }
+    if (facultyFilter) {
+      query = query.eq("narrow_faculty_id", facultyFilter);
+    }
+    if (departmentFilter) {
+      query = query.eq("narrow_department_id", departmentFilter);
+    }
+    if (searchTerm) {
+      const pattern = `%${searchTerm}%`;
+      query = query.or(
+        `body.ilike.${pattern},event_venue.ilike.${pattern},where_spot.ilike.${pattern}`
+      );
+    }
+    if (activeCursor) {
+      query = query.or(
+        `created_at.lt.${activeCursor.createdAt},and(created_at.eq.${activeCursor.createdAt},id.lt.${activeCursor.id})`
+      );
+    }
+
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      exhausted = true;
+      break;
+    }
+
+    const rows = data as FeedRow[];
+
+    if (!campusFilter) {
+      if (rows.length > safeLimit) {
+        hasMore = true;
+        collectedRows.push(...rows.slice(0, safeLimit));
+      } else {
+        exhausted = true;
+        collectedRows.push(...rows);
+      }
+      break;
+    }
+
+    // Batch-read audiences for this scan slice so campus filtering never hits
+    // a global 1000-row cap on feed_post_audiences.
+    const ids = rows.map((r) => r.id);
+    const { data: audRows } = await supabase
+      .from("feed_post_audiences")
+      .select("post_id, campus_id")
+      .in("post_id", ids);
+
+    for (const a of audRows ?? []) {
+      const existing = audienceMap.get(a.post_id) ?? [];
+      existing.push(a.campus_id);
+      audienceMap.set(a.post_id, existing);
+    }
+
+    for (const row of rows) {
+      const matches =
+        row.is_all_campuses ||
+        (audienceMap.get(row.id) ?? []).includes(campusFilter);
+      if (matches) {
+        collectedRows.push(row);
+        if (collectedRows.length === safeLimit + 1) {
+          hasMore = true;
+          collectedRows.pop();
+          break;
+        }
+      }
+    }
+
+    const lastScanned = rows[rows.length - 1];
+    activeCursor = { createdAt: lastScanned.created_at, id: lastScanned.id };
+
+    if (hasMore) break;
+    if (rows.length < batchLimit) {
+      exhausted = true;
+      break;
+    }
+  }
+
+  if (!hasMore && !exhausted && collectedRows.length >= safeLimit) {
+    hasMore = true;
+  }
+
+  const posts = await hydrateFeedRows(
+    supabase,
+    collectedRows,
+    campusFilter ? audienceMap : undefined
+  );
+  const lastPost = posts[posts.length - 1];
+  const nextCursor: FeedCursor | null =
+    hasMore && lastPost
+      ? { createdAt: lastPost.createdAt, id: lastPost.id }
+      : null;
+
+  return { posts, nextCursor, hasMore };
+}
+
+export async function fetchFeedPosts(limit = 50): Promise<FeedPost[]> {
+  const result = await fetchFeedPostsPage({ limit });
+  return result.posts;
 }
 
 export async function fetchFeedPostById(postId: string): Promise<FeedPost | null> {
@@ -294,6 +491,7 @@ export async function fetchMyPosts(): Promise<FeedPost[]> {
     .eq("author_id", userData.user.id)
     .is("removed_at", null)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(50);
 
   if (error || !rows || rows.length === 0) return [];

@@ -6,30 +6,29 @@ import {
   fetchActiveFaculties,
   fetchMyHomeCampusId,
 } from "@/modules/profiles/profiles-service";
-import { fetchFeedPosts } from "@/modules/feed/feed-service";
+import { fetchFeedPostsPage } from "@/modules/feed/feed-service";
 import { FeedScreen } from "@/modules/feed/components/FeedScreen";
 import { fetchMyFollowLookupSets } from "@/modules/follow/follow-service";
 import type { FollowLookupSets } from "@/modules/follow/types";
-import { fetchFareRangeSummary } from "@/modules/transport/transport-service";
 
 async function FeedContent() {
-  const [posts, homeCampusId, faculties, departments, fareRangeLabel, followSets] =
+  const [feedPage, homeCampusId, faculties, departments, followSets] =
     await Promise.all([
-      fetchFeedPosts(50),
+      fetchFeedPostsPage({ limit: 20 }),
       fetchMyHomeCampusId(),
       fetchActiveFaculties(),
       fetchActiveDepartments(),
-      fetchFareRangeSummary(),
       fetchMyFollowLookupSets(),
     ]);
 
   return (
     <FeedScreen
-      serverPosts={posts}
+      serverPosts={feedPage.posts}
+      initialNextCursor={feedPage.nextCursor}
+      initialHasMore={feedPage.hasMore}
       serverHomeCampusId={homeCampusId}
       faculties={faculties}
       departments={departments}
-      fareRangeLabel={fareRangeLabel}
       followSets={followSets as FollowLookupSets}
     />
   );

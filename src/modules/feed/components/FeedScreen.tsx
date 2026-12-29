@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { use, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { io } from "next/cache";
 import { CAMPUSES, DEFAULT_FEED_TAB, isSupabaseConfigured } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
@@ -10,14 +18,17 @@ import { hasAnyFeedFollows, matchesForYouPost } from "@/modules/follow/follow-ut
 import type { FollowLookupSets } from "@/modules/follow/types";
 import { loadPreviewProfile } from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
+import { loadFeedPostsPageAction } from "../feed-actions";
 import {
   computeTodayCounts,
   filterFeedPosts,
-  shuffleRecentPosts,
+  sortFeedPostsNewestFirst,
 } from "../feed-utils";
 import { loadPreviewPosts } from "../preview-store";
-import type { FeedPost } from "../types";
+import type { FeedCursor, FeedPost, FeedQueryOptions } from "../types";
 import { PostCard } from "./PostCard";
+
+const FEED_PAGE_SIZE = 20;
 
 function subscribeStorage(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -36,27 +47,52 @@ function getPreviewPostsSnapshot(): string {
   return JSON.stringify(loadPreviewPosts());
 }
 
+function resolveCampusFilter(
+  tab: string,
+  homeCampusId: string | null
+): string | null {
+  if (tab === "all" || tab === "for-you") return null;
+  if (tab === "my-campus") return homeCampusId ?? null;
+  return tab;
+}
+
+function mergeUniquePosts(
+  existing: readonly FeedPost[],
+  incoming: readonly FeedPost[]
+): FeedPost[] {
+  const seen = new Set(existing.map((p) => p.id));
+  const merged = [...existing];
+  for (const post of incoming) {
+    if (!seen.has(post.id)) {
+      seen.add(post.id);
+      merged.push(post);
+    }
+  }
+  return merged;
+}
+
 /**
- * Step 4 Feed screen:
+ * Feed screen (Phase 2 data layer):
  * - Always opens on "All" (never remembers the last tab)
- * - Today bar: notices, events, fare range placeholder
- * - Campus tabs: All, My campus (when set), For you (Step 11), 4 campuses
- * - Faculty/department filter icon + sheet
- * - Shuffles recent posts across campuses
+ * - Strictly newest-first DB order (created_at DESC, id DESC) — no client shuffling
+ * - Keyset cursor pagination + server-side campus/faculty/department/search filters
+ * - Today bar counts only (fares removed); presentation redesign happens in Phase 3
  */
 export function FeedScreen({
   serverPosts,
+  initialNextCursor = null,
+  initialHasMore = false,
   serverHomeCampusId,
   faculties,
   departments,
-  fareRangeLabel = "Fares: not enough votes yet",
   followSets = { campuses: [], departments: [], levels: [], places: [], posts: [] },
 }: {
   serverPosts: FeedPost[];
+  initialNextCursor?: FeedCursor | null;
+  initialHasMore?: boolean;
   serverHomeCampusId: string | null;
   faculties: FacultyRecord[];
   departments: DepartmentRecord[];
-  fareRangeLabel?: string;
   followSets?: FollowLookupSets;
 }) {
   use(io());
@@ -66,8 +102,15 @@ export function FeedScreen({
   const [facultyFilterId, setFacultyFilterId] = useState<string>("");
   const [deptFilterId, setDeptFilterId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  // Stable deterministic seed per mount so order does not jitter while filtering.
-  const [shuffleSeed] = useState<number>(() => 20261226);
+
+  const [pagedPosts, setPagedPosts] = useState<FeedPost[]>(serverPosts);
+  const [nextCursor, setNextCursor] = useState<FeedCursor | null>(initialNextCursor);
+  const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
+  const hasSkippedInitialEffectRef = useRef(false);
 
   const previewCampusId = useSyncExternalStore(
     subscribeStorage,
@@ -81,23 +124,6 @@ export function FeedScreen({
   );
 
   const homeCampusId = serverHomeCampusId ?? previewCampusId;
-
-  const allPosts = useMemo<FeedPost[]>(() => {
-    if (isSupabaseReady) return serverPosts;
-    if (!previewPostsJson) return [];
-    try {
-      return JSON.parse(previewPostsJson) as FeedPost[];
-    } catch {
-      return [];
-    }
-  }, [isSupabaseReady, serverPosts, previewPostsJson]);
-
-  const shuffledPosts = useMemo(
-    () => shuffleRecentPosts(allPosts, shuffleSeed),
-    [allPosts, shuffleSeed]
-  );
-
-  const todayCounts = useMemo(() => computeTodayCounts(allPosts), [allPosts]);
 
   const isLoggedIn = Boolean(user);
   const canUseForYou = isLoggedIn || !isSupabaseReady;
@@ -117,9 +143,116 @@ export function FeedScreen({
   }, [homeCampusId, canUseForYou]);
 
   const effectiveTab = tabs.some((t) => t.id === activeTab) ? activeTab : DEFAULT_FEED_TAB;
+  const activeCampusFilter = resolveCampusFilter(effectiveTab, homeCampusId);
+
+  const buildQueryOptions = useCallback(
+    (cursor: FeedCursor | null): FeedQueryOptions => ({
+      limit: FEED_PAGE_SIZE,
+      cursor,
+      campusId: activeCampusFilter,
+      facultyId: facultyFilterId || null,
+      departmentId: deptFilterId || null,
+      searchQuery: searchQuery.trim() || null,
+    }),
+    [activeCampusFilter, facultyFilterId, deptFilterId, searchQuery]
+  );
+
+  // Re-fetch page 1 from the database when filters change so pagination stays exact.
+  useEffect(() => {
+    if (!isSupabaseReady) return;
+    if (!hasSkippedInitialEffectRef.current) {
+      hasSkippedInitialEffectRef.current = true;
+      return;
+    }
+
+    const isDefaultQuery =
+      !activeCampusFilter &&
+      !facultyFilterId &&
+      !deptFilterId &&
+      !searchQuery.trim();
+
+    if (isDefaultQuery) {
+      requestSeqRef.current += 1;
+      setPagedPosts(serverPosts);
+      setNextCursor(initialNextCursor);
+      setHasMore(initialHasMore);
+      setIsFilterLoading(false);
+      setLoadError(null);
+      return;
+    }
+
+    const seq = ++requestSeqRef.current;
+    const delayMs = searchQuery.trim() ? 250 : 0;
+    const timer = window.setTimeout(async () => {
+      setIsFilterLoading(true);
+      setLoadError(null);
+      try {
+        const result = await loadFeedPostsPageAction(buildQueryOptions(null));
+        if (seq !== requestSeqRef.current) return;
+        setPagedPosts(result.posts);
+        setNextCursor(result.nextCursor);
+        setHasMore(result.hasMore);
+      } catch {
+        if (seq !== requestSeqRef.current) return;
+        setLoadError("Could not load matching posts right now.");
+      } finally {
+        if (seq === requestSeqRef.current) setIsFilterLoading(false);
+      }
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isSupabaseReady,
+    activeCampusFilter,
+    facultyFilterId,
+    deptFilterId,
+    searchQuery,
+    buildQueryOptions,
+    serverPosts,
+    initialNextCursor,
+    initialHasMore,
+  ]);
+
+  const handleLoadMore = async () => {
+    if (!isSupabaseReady || !hasMore || !nextCursor || isLoadingMore) return;
+    const seq = ++requestSeqRef.current;
+    setIsLoadingMore(true);
+    setLoadError(null);
+    try {
+      const result = await loadFeedPostsPageAction(buildQueryOptions(nextCursor));
+      if (seq !== requestSeqRef.current) return;
+      setPagedPosts((prev) => mergeUniquePosts(prev, result.posts));
+      setNextCursor(result.nextCursor);
+      setHasMore(result.hasMore);
+    } catch {
+      if (seq !== requestSeqRef.current) return;
+      setLoadError("Could not load more posts. Please try again.");
+    } finally {
+      if (seq === requestSeqRef.current) setIsLoadingMore(false);
+    }
+  };
+
+  const allPosts = useMemo<FeedPost[]>(() => {
+    if (isSupabaseReady) return pagedPosts;
+    if (!previewPostsJson) return [];
+    try {
+      return sortFeedPostsNewestFirst(JSON.parse(previewPostsJson) as FeedPost[]);
+    } catch {
+      return [];
+    }
+  }, [isSupabaseReady, pagedPosts, previewPostsJson]);
+
+  const todayCounts = useMemo(() => computeTodayCounts(allPosts), [allPosts]);
 
   const visiblePosts = useMemo(() => {
-    const base = filterFeedPosts(shuffledPosts, {
+    if (isSupabaseReady) {
+      if (effectiveTab === "for-you") {
+        return allPosts.filter((post) => matchesForYouPost(post, followSets));
+      }
+      return allPosts;
+    }
+
+    const base = filterFeedPosts(allPosts, {
       tab: effectiveTab,
       homeCampusId,
       facultyId: facultyFilterId || null,
@@ -131,7 +264,8 @@ export function FeedScreen({
     }
     return base;
   }, [
-    shuffledPosts,
+    isSupabaseReady,
+    allPosts,
     effectiveTab,
     homeCampusId,
     facultyFilterId,
@@ -144,13 +278,23 @@ export function FeedScreen({
 
   return (
     <div>
-      {/* One-line Today bar */}
-      <div className="flex items-center justify-between gap-2 bg-[var(--surface-info)] px-4 py-2 text-[12px] text-[var(--text)]">
-        <span>
-          Today: {todayCounts.notices} {todayCounts.notices === 1 ? "notice" : "notices"} ·{" "}
-          {todayCounts.events} {todayCounts.events === 1 ? "event" : "events"} · {fareRangeLabel}
-        </span>
-      </div>
+      {/* One-line Today bar (fares removed; refined layout in Phase 3) */}
+      {todayCounts.notices > 0 || todayCounts.events > 0 ? (
+        <div className="flex items-center justify-between gap-2 bg-[var(--surface-info)] px-4 py-2 text-[12px] text-[var(--text)]">
+          <span>
+            {[
+              todayCounts.notices > 0
+                ? `${todayCounts.notices} ${todayCounts.notices === 1 ? "notice" : "notices"}`
+                : null,
+              todayCounts.events > 0
+                ? `${todayCounts.events} ${todayCounts.events === 1 ? "event" : "events"}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </div>
+      ) : null}
 
       {/* Campus tabs + Filter icon */}
       <div className="flex items-center border-b border-[var(--line)]">
@@ -314,8 +458,17 @@ export function FeedScreen({
         )}
       </div>
 
-      {/* Live For you tab (powered by Step 11 follows; logged-in only) */}
-      {effectiveTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
+      {loadError ? (
+        <p role="alert" className="border-b border-[var(--line)] bg-[var(--surface-notice)] px-4 py-2.5 text-[13px] text-[var(--status-urgent)]">
+          {loadError}
+        </p>
+      ) : null}
+
+      {isFilterLoading ? (
+        <p role="status" className="px-4 py-4 text-[14px] text-[var(--text-soft)]">
+          Loading posts...
+        </p>
+      ) : effectiveTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
         <EmptyState
           title="Personalize your For you tab"
           description="Follow campuses, departments, levels, places, and posts to see matching updates here."
@@ -338,18 +491,33 @@ export function FeedScreen({
           }
         />
       ) : (
-        <ul className="divide-y divide-[var(--line)]">
-          {visiblePosts.map((post) => (
-            <li key={post.id}>
-              <PostCard
-                post={post}
-                isLoggedIn={isLoggedIn}
-                homeCampusId={homeCampusId}
-                onGuestPrompt={openLoginPrompt}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-[var(--line)]">
+            {visiblePosts.map((post) => (
+              <li key={post.id}>
+                <PostCard
+                  post={post}
+                  isLoggedIn={isLoggedIn}
+                  homeCampusId={homeCampusId}
+                  onGuestPrompt={openLoginPrompt}
+                />
+              </li>
+            ))}
+          </ul>
+
+          {isSupabaseReady && hasMore ? (
+            <div className="border-t border-[var(--line)] px-4 py-4 text-center">
+              <button
+                type="button"
+                disabled={isLoadingMore}
+                onClick={handleLoadMore}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-5 text-[14px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-muted)] disabled:opacity-60"
+              >
+                {isLoadingMore ? "Loading..." : "Load more posts"}
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );

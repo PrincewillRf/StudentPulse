@@ -124,46 +124,49 @@ export function formatVisibilitySummary(post: {
   return extra.length > 0 ? `${base} (${extra.join(" · ")})` : base;
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Deterministic hash helper so shuffled feed order stays stable within a session
- * without calling Math.random() during render.
+ * Validates a keyset pagination cursor before sending it to a PostgREST filter.
  */
-function seededScore(id: string, seed: number): number {
-  let h = seed >>> 0;
-  for (let i = 0; i < id.length; i += 1) {
-    h = (h * 31 + id.charCodeAt(i)) >>> 0;
+export function isValidFeedCursor(
+  cursor: { createdAt: string; id: string } | null | undefined
+): cursor is { createdAt: string; id: string } {
+  if (!cursor) return false;
+  if (typeof cursor.createdAt !== "string" || typeof cursor.id !== "string") {
+    return false;
   }
-  return h;
+  if (!UUID_PATTERN.test(cursor.id)) return false;
+  const parsed = Date.parse(cursor.createdAt);
+  return Number.isFinite(parsed);
 }
 
 /**
- * Mixes recent posts (within the last 48 hours) across all campuses while
- * keeping older posts sorted newest-first underneath.
+ * Sorts posts newest-first with deterministic descending id tie-breaking.
+ * Matches the database ordering: ORDER BY created_at DESC, id DESC.
  */
-export function shuffleRecentPosts(
-  posts: readonly FeedPost[],
-  seed: number,
-  now: Date = new Date()
+export function sortFeedPostsNewestFirst(
+  posts: readonly FeedPost[]
 ): FeedPost[] {
-  const cutoffMs = now.getTime() - 48 * 60 * 60 * 1000;
-  const recent: FeedPost[] = [];
-  const older: FeedPost[] = [];
+  return [...posts].sort((a, b) => {
+    const aMs = Date.parse(a.createdAt);
+    const bMs = Date.parse(b.createdAt);
+    const aValid = Number.isFinite(aMs);
+    const bValid = Number.isFinite(bMs);
 
-  for (const post of posts) {
-    const ms = new Date(post.createdAt).getTime();
-    if (!Number.isNaN(ms) && ms >= cutoffMs) {
-      recent.push(post);
-    } else {
-      older.push(post);
+    if (aValid && bValid && aMs !== bMs) {
+      return bMs - aMs;
     }
-  }
-
-  recent.sort((a, b) => seededScore(a.id, seed) - seededScore(b.id, seed));
-  older.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-
-  return [...recent, ...older];
+    if (aValid !== bValid) {
+      return aValid ? -1 : 1;
+    }
+    if (a.createdAt !== b.createdAt) {
+      return a.createdAt < b.createdAt ? 1 : -1;
+    }
+    if (a.id === b.id) return 0;
+    return a.id < b.id ? 1 : -1;
+  });
 }
 
 /**

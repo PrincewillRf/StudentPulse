@@ -2,8 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { fetchFeedPostsPage } from "./feed-service";
 import { validateCreatePostInput } from "./validation";
-import type { CreatePostInput, NoticeVoteChoice, NoticeVoteSummary } from "./types";
+import type {
+  CreatePostInput,
+  FeedPageResult,
+  FeedQueryOptions,
+  NoticeVoteChoice,
+  NoticeVoteSummary,
+} from "./types";
+
+export async function loadFeedPostsPageAction(
+  input: FeedQueryOptions = {}
+): Promise<FeedPageResult> {
+  return fetchFeedPostsPage(input);
+}
 
 export async function createPostAction(
   input: CreatePostInput

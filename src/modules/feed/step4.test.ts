@@ -5,7 +5,8 @@ import {
   formatNarrowedLine,
   formatPostAge,
   formatVisibilitySummary,
-  shuffleRecentPosts,
+  isValidFeedCursor,
+  sortFeedPostsNewestFirst,
 } from "./feed-utils";
 import { validateCreatePostInput } from "./validation";
 import type { FeedPost } from "./types";
@@ -205,15 +206,44 @@ describe("feed formatting, filtering, and shuffling", () => {
     expect(narrowed.map((p) => p.id)).toEqual(["p1"]);
   });
 
-  it("computes Today counts and shuffles recent posts deterministically", () => {
+  it("computes Today counts, sorts newest-first with id tie-break, and validates cursors", () => {
     expect(computeTodayCounts(SAMPLE_POSTS, NOW)).toEqual({
       notices: 1,
       events: 1,
     });
-    const shuffled = shuffleRecentPosts(SAMPLE_POSTS.slice(0, 2), 42, NOW);
-    expect(shuffled).toHaveLength(2);
-    expect(shuffleRecentPosts(SAMPLE_POSTS.slice(0, 2), 42, NOW)).toEqual(
-      shuffled
+    const older: FeedPost = {
+      ...SAMPLE_POSTS[0],
+      id: "00000000-0000-0000-0000-000000000001",
+      createdAt: "2026-12-26T09:00:00Z",
+    };
+    const tieLow: FeedPost = {
+      ...SAMPLE_POSTS[0],
+      id: "00000000-0000-0000-0000-000000000002",
+      createdAt: "2026-12-26T11:00:00Z",
+    };
+    const tieHigh: FeedPost = {
+      ...SAMPLE_POSTS[0],
+      id: "00000000-0000-0000-0000-000000000003",
+      createdAt: "2026-12-26T11:00:00Z",
+    };
+    expect(
+      sortFeedPostsNewestFirst([older, tieLow, tieHigh]).map((p) => p.id)
+    ).toEqual([tieHigh.id, tieLow.id, older.id]);
+
+    expect(
+      isValidFeedCursor({
+        createdAt: "2026-12-26T11:00:00.000Z",
+        id: "550e8400-e29b-41d4-a716-446655440000",
+      })
+    ).toBe(true);
+    expect(isValidFeedCursor({ createdAt: "not-a-date", id: "bad-id" })).toBe(
+      false
     );
+    expect(
+      isValidFeedCursor({
+        createdAt: "2026-12-26T11:00:00Z",
+        id: "1,id.gt.0",
+      })
+    ).toBe(false);
   });
 });

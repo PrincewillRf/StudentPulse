@@ -117,3 +117,26 @@ export interface FeedFilter {
   departmentId: string | null;
   searchQuery: string;
 }
+
+export interface FeedCursor {
+  createdAt: string;
+  id: string;
+}
+
+export interface FeedQueryOptions {
+  limit?: number;
+  cursor?: FeedCursor | null;
+  /** Campus ID filter (includes posts marked is_all_campuses = true). */
+  campusId?: string | null;
+  type?: PostType | null;
+  facultyId?: string | null;
+  departmentId?: string | null;
+  searchQuery?: string | null;
+}
+
+export interface FeedPageResult {
+  posts: FeedPost[];
+  nextCursor: FeedCursor | null;
+  hasMore: boolean;
+}
+
