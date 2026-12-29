@@ -1,12 +1,12 @@
 import { BrandHeader } from "./BrandHeader";
-import { BottomNav, DesktopSideNav } from "./BottomNav";
+import { BottomNav, DesktopSideNav, TabletTopNav } from "./BottomNav";
 import { OfflineBanner } from "./StateViews";
 
 /**
  * Responsive app shell:
- * - Mobile (< 768px): compact top header + fixed 5-tab bottom navigation bar.
- * - Tablet / Desktop (md+): centered wide frame with sticky left sidebar
- *   navigation and a comfortable main content column.
+ * - Mobile (< 768px): compact ~56px top header + fixed 5-tab bottom bar.
+ * - Tablet (768px–1023px): horizontal top nav + centred content column.
+ * - Desktop (1024px+): sticky left sidebar + spacious main column.
  */
 export function AppShell({
   children,
@@ -16,20 +16,32 @@ export function AppShell({
   headerRight?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-6xl bg-[var(--bg)] md:border-x md:border-[var(--line)]">
+    <div className="mx-auto flex min-h-screen w-full max-w-[1200px] bg-[var(--bg)] lg:border-x lg:border-[var(--line)]">
       <DesktopSideNav headerSlot={<BrandHeader />} />
 
-      <div className="flex min-w-0 flex-1 flex-col pb-[72px] md:pb-8">
-        <div className="md:hidden">
+      <div className="flex min-w-0 flex-1 flex-col pb-[72px] md:pb-10">
+        {/* Mobile header (< 768px) */}
+        <div className="sticky top-0 z-20 md:hidden">
           <BrandHeader rightSlot={headerRight} />
         </div>
+
+        {/* Tablet top header + horizontal nav (768px–1023px) */}
+        <TabletTopNav
+          brandSlot={<BrandHeader compact />}
+          rightSlot={headerRight}
+        />
+
+        {/* Optional desktop right action bar (1024px+) */}
         {headerRight ? (
-          <div className="hidden md:flex md:min-h-[60px] md:items-center md:justify-end md:border-b md:border-[var(--line)] md:px-6">
+          <div className="hidden lg:flex lg:min-h-[64px] lg:items-center lg:justify-end lg:border-b lg:border-[var(--line)] lg:px-6">
             {headerRight}
           </div>
         ) : null}
+
         <OfflineBanner />
-        <main className="flex-1">{children}</main>
+        <main className="w-full flex-1 md:mx-auto md:max-w-[720px] lg:mx-0 lg:max-w-none">
+          {children}
+        </main>
       </div>
 
       <BottomNav />

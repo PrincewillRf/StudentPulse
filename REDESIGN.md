@@ -164,12 +164,13 @@ Phase: **0 complete (Audit & Plan — read-only, no app code edits, installs, ty
 
 ## 8. Execution Order
 
-- **Phase 0 (Done):** Audit, wireframes, 3 logo concepts, risks -> `REDESIGN.md`. **Awaiting user approval + logo choice (A, B, or C).**
-- **Phase 1:** Design tokens (`globals.css`), chosen logo in `BrandHeader`, move motto to `/about` & `/signup`, compact ~56px mobile header, readable desktop column framing, aligned campus filters & post button placeholder/slot. Stop before feed layout redesign.
-- **Phase 2:** Feed data layer — DB newest-first with deterministic `(created_at DESC, id DESC)` tie-break (remove `shuffleRecentPosts`), batched safe reply counts via `comments-service.ts`, remove unneeded `fetchFareRangeSummary` call from home feed, pagination wired without breaking filters. Update affected unit tests.
-- **Phase 3:** Distinct editorial feed layouts by content type (Notice w/ clear unverified/disputed state & Confirm/Dispute, Event, Deal, Lost & Found w/ location + author, general `other` with `"Other"` label hidden + real author + reply count), compact summary strip (counts only if `> 0`, no fares).
-- **Phase 4:** Verification at `320`, `390`, `768`, `1024`, `1440px` (overflow, nav, type, 44px targets, focus, hover, ordering, pagination, authors, counts, notice/dispute actions, affected pages), lint, fix regressions, capture screenshots (or note limitations).
+- **Phase 0 (Done):** Audit, wireframes, 3 logo concepts, risks -> `REDESIGN.md` (`7c06055`).
+- **Phase 1 (Done):** Design tokens (`globals.css`), custom Logo B geometric `S` masthead mark (`BrandHeader.tsx`), motto moved to `/about` & `/signup`, compact ~56px mobile header, responsive tablet top nav + centred column (`md`), desktop sidebar (`lg+`), `layout.tsx`/`manifest.ts` updated. **No feed redesign.**
+- **Phase 2 (Next):** Feed data layer — DB newest-first with deterministic `(created_at DESC, id DESC)` tie-break (remove `shuffleRecentPosts`), pagination aligned with filters, remove unneeded `fetchFareRangeSummary` call from home feed. **Reply counts:** poster-hidden comments excluded; because accurate counts beyond PostgREST's 1000-row cap require a SQL aggregate view/RPC migration (not allowed), **show no reply count** and document the needed migration.
+- **Phase 3:** Distinct editorial feed layouts by content type (Notice w/ clear unverified/disputed state & Confirm/Dispute, Event, Deal, Lost & Found w/ location + author, general `other` with `"Other"` label hidden + real author), compact summary strip (counts only if `> 0`, no fares), aligned campus filters & post button.
+- **Phase 4:** Verification at `320`, `390`, `768`, `1024`, `1440px`, lint, fix regressions, capture screenshots (or note limitations).
 
 ## 9. Phase Log
 
-- **Phase 0:** Audited core/feed/comments/RLS files, saved `REDESIGN.md`. **Next:** Await user `"approved"` + chosen logo option (A/B/C) + reply-count decision for Phase 1.
+- **Phase 0 (`7c06055`):** Audited core/feed/comments/RLS files, saved `REDESIGN.md`. *Note:* `git push -u origin redesign/header-feed` failed with HTTP 403 (`Permission to PrincewillRf/StudentPulse.git denied`).
+- **Phase 1:** Applied refined blue/green tokens (`16px` body), custom geometric Logo B (`BrandMark`, non-font S path + sea-green pulse dot), motto moved to `/about` & `/signup`, compact ~56px mobile header, tablet top nav + centred column (`md`–`lg`), desktop sidebar (`lg+`), 320px-safe `BottomNav`. Decisions locked: exclude poster-hidden comments; omit reply counts rather than risking 1000-row truncation without a migration. **Next:** Verify push access & await `"approved"` for Phase 2.

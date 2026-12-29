@@ -1,30 +1,33 @@
 @import "tailwindcss";
 
 /*
- * StudentPulse Design Tokens (StudentPulseDes.md Part 7 — source of truth).
- * Academic, light, high-contrast for sunlight and low-end Android phones.
+ * StudentPulse Design Tokens — Campus-Editorial System.
+ * Light, calm, high-contrast for sunlight and low-end Android phones.
  * System fonts only (serif is reserved for the StudentPulse wordmark).
  */
 :root {
   /* Core surfaces and text */
   --bg: #ffffff;
-  --surface-info: #e8e9f5;
-  --line: #e0e2ea;
-  --text: #1a1a1a;
-  --text-soft: #5c5c5c;
+  --surface-muted: #f6f7fa;
+  --surface-info: #eef0f7;
+  --surface-notice: #fdf6f5;
+  --line: #e2e5ec;
+  --line-strong: #c9cfd9;
+  --text: #161922;
+  --text-soft: #525968;
 
-  /* Brand colours (sampled from the EBSU crest) */
-  --brand-primary: #2a2f78;
-  --brand-primary-hover: #212560;
-  --brand-accent: #5fb197;
-  --brand-accent-tint: #e3f3ec;
-  --brand-accent-text: #1f6b55;
+  /* Refined brand colours (independent student campus-editorial palette) */
+  --brand-primary: #262c6b;
+  --brand-primary-hover: #1d2256;
+  --brand-accent: #2d7f66;
+  --brand-accent-tint: #e6f3ee;
+  --brand-accent-text: #1b5e4a;
 
   /* Status colours (same everywhere; always paired with words) */
-  --status-verified: #1f6b55;
-  --status-pending: #8a5a00;
-  --status-resolved: #2a2f78;
-  --status-urgent: #b4261e;
+  --status-verified: #1b5e4a;
+  --status-pending: #8a5300;
+  --status-resolved: #262c6b;
+  --status-urgent: #a8241c;
 
   /* Campus dot colours (small dots beside plain text, never filled tags) */
   --campus-permsite: #7f55c9;
@@ -42,11 +45,15 @@
   --color-background: var(--bg);
   --color-foreground: var(--text);
   --color-soft: var(--text-soft);
+  --color-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-primary: var(--brand-primary);
   --color-accent: var(--brand-accent);
   --color-accent-tint: var(--brand-accent-tint);
   --color-accent-text: var(--brand-accent-text);
   --color-info: var(--surface-info);
+  --color-notice-surface: var(--surface-notice);
   --color-notice: var(--status-urgent);
   --font-sans: var(--font-system-sans);
   --font-serif: var(--font-wordmark-serif);
@@ -57,8 +64,8 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font-system-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 

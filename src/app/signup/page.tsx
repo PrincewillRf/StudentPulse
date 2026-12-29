@@ -12,10 +12,13 @@ export default function SignUpPage() {
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col bg-[var(--bg)]">
       <BrandHeader />
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6 md:py-10">
-        <h1 className="text-[18px] font-semibold text-[var(--text)]">
+        <h1 className="text-[20px] font-semibold tracking-tight text-[var(--text)]">
           Create account
         </h1>
-        <p className="mt-1 text-[12px] text-[var(--text-soft)]">
+        <p className="mt-1 font-[family-name:var(--font-wordmark-serif)] text-[14px] italic text-[var(--brand-primary)]">
+          {APP_IDENTITY.motto}
+        </p>
+        <p className="mt-1 text-[13px] text-[var(--text-soft)]">
           {APP_IDENTITY.tagline}
         </p>
         <div className="mt-6">

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 /**
  * Web App Manifest so StudentPulse can be installed from a link (PWA).
- * Uses placeholder icons until official crest permission is granted.
+ * Independent student app — no official university crest or affiliation.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",
-    theme_color: "#2A2F78",
+    theme_color: "#262C6B",
     icons: [
       {
         src: "/icon-192.png",

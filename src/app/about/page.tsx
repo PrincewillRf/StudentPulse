@@ -10,10 +10,13 @@ export default function AboutPage() {
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col bg-[var(--bg)]">
       <BrandHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-6 md:py-10">
-        <h1 className="text-[18px] font-semibold text-[var(--text)]">
+        <h1 className="text-[20px] font-semibold tracking-tight text-[var(--text)]">
           About {APP_IDENTITY.name}
         </h1>
-        <p className="text-[15px] font-medium text-[var(--text)]">
+        <p className="font-[family-name:var(--font-wordmark-serif)] text-[16px] italic text-[var(--brand-primary)]">
+          {APP_IDENTITY.motto}
+        </p>
+        <p className="text-[16px] font-medium text-[var(--text)]">
           {APP_IDENTITY.unofficialNotice}
         </p>
         <p className="text-[15px] text-[var(--text)]">{APP_IDENTITY.tagline}</p>
