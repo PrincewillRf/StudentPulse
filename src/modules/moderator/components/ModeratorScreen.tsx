@@ -29,6 +29,7 @@ import {
 } from "../moderator-actions";
 import {
   canUndoAuditRow,
+  collectUndoneLogIds,
   formatAdminStatusLabel,
   formatDurationLabel,
   formatRequestLimitLabel,
@@ -172,6 +173,12 @@ export function ModeratorScreen({
   const [auditCampusFilter, setAuditCampusFilter] = useState("");
   const [auditSinceFilter, setAuditSinceFilter] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
+  const [sessionUndoneIds, setSessionUndoneIds] = useState<string[]>([]);
+  const undoneLogIds = useMemo(() => {
+    const ids = collectUndoneLogIds(auditRows);
+    for (const id of sessionUndoneIds) ids.add(id);
+    return ids;
+  }, [auditRows, sessionUndoneIds]);
   const auditTotalCount = auditRows[0]?.totalCount ?? auditRows.length;
   const auditHasMore = auditRows.length < auditTotalCount;
 
@@ -555,6 +562,7 @@ export function ModeratorScreen({
   const handleUndoSingle = async (row: ModeratorAuditRow) => {
     setFeedback(null);
     if (isPreview) {
+      setSessionUndoneIds((prev) => (prev.includes(row.logId) ? prev : [...prev, row.logId]));
       showOk(`Undid ${row.action} (preview).`);
       return;
     }
@@ -562,8 +570,14 @@ export function ModeratorScreen({
     setBusyId(`undo-${row.logId}`);
     const res = await undoAuditAction({ logId: row.logId });
     setBusyId(null);
-    if (!res.ok) return showError(res.message);
+    if (!res.ok) {
+      if (res.message.toLowerCase().includes("already been undone")) {
+        setSessionUndoneIds((prev) => (prev.includes(row.logId) ? prev : [...prev, row.logId]));
+      }
+      return showError(res.message);
+    }
 
+    setSessionUndoneIds((prev) => (prev.includes(row.logId) ? prev : [...prev, row.logId]));
     showOk(`Undid ${row.action}. A new undo entry was appended to the audit log.`);
     await refreshAuditLog(0, false);
   };
@@ -1244,7 +1258,11 @@ export function ModeratorScreen({
                           {row.campusId ? ` · campus: ${row.campusId}` : ""}
                         </p>
                       </div>
-                      {canUndoAuditRow(row) ? (
+                      {undoneLogIds.has(row.logId) ? (
+                        <span className="text-[12px] font-medium text-[var(--text-soft)]">
+                          Already undone
+                        </span>
+                      ) : canUndoAuditRow(row) ? (
                         <button
                           type="button"
                           onClick={() => handleUndoSingle(row)}

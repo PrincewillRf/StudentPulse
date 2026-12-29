@@ -93,6 +93,7 @@ WHERE id = 'messages';
 | 28 Dec 2026 | Antigravity (Gemini) | Phase 2 pushed to `origin/main` (`8e328eb`, `214bd9e`, `911e298`). | Apply & verify `0016` on `studentpulse-dev`. |
 | 29 Dec 2026 | Antigravity (Gemini) | User confirmed `0016` applied on `studentpulse-dev`. Phase 3 pushed (`b7f5f08`). Phase 4 completed: 30-min post edit window (trigger + RPC + UI countdown/expiry), voting limits (1 initial + 2 changes/day Africa/Lagos with advisory locks on notice & fare votes + remaining counter UI), frozen Admin console exact notice with zero privileged data fetch, proposed `0017_phase4_business_rules.sql`. | Push Phase 4; apply `0017` on `studentpulse-dev`; proceed to Phase 5. |
 | 29 Dec 2026 | Antigravity (Gemini) | Controlled Header & Feed Redesign (`REDESIGN.md`) Phases 0–4 complete: Phase 0–3 (`7c06055`, `3649cb9`, `47a0ea1`, `b6b8403`) verified in headless Chrome (`320`–`1440px` + 8 secondary routes); fixed `FeedScreen.tsx` ESLint `set-state-in-effect` error, desktop filter-bar `64px` alignment, mobile summary CTA wrapping, and `320px` `BottomNav` `Complaints` truncation. `lint` (0 errors), `typecheck`, `test` (110/110), `build` (28/28 routes) green. | Apply `0017` on `studentpulse-dev`; run live multi-account checks; continue `STATUS.md` Phases 5–7. |
+| 29 Dec 2026 | Antigravity (Gemini) | Phase 5 (partial, 2 items): audited double-undo race & notification callers; added proposed `0018_phase5_undo_and_notifications.sql` (advisory lock + unique partial index on `undone_log_id`, `removal_source` restore on posts/comments, `FOR UPDATE` in `admin_hide_disputed_notice`, `=` threshold on temp-grant cap), `collectUndoneLogIds` + `Already undone` UI state in `ModeratorScreen.tsx`, and `phase5.test.ts`. | Apply `0017` + `0018` on `studentpulse-dev`; continue remaining Phases 5–7 items. |
 
 ## 3.6 Persistent master checklist (Phases 1–7)
 
@@ -126,12 +127,13 @@ WHERE id = 'messages';
 - [ ] Apply `supabase/migrations/0017_phase4_business_rules.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
 - [ ] Live multi-account verification of 30-min edit expiry, vote change caps, and frozen Admin console
 
-### Preserved for Phases 5–7
-- [ ] Moderator inspection & undo of eligible Admin actions + double-undo race verification
-- [ ] Notification event wiring audit (confirm real callers & duplicate prevention)
+### Phase 5 (partial — `0018` **not applied** on dev) & remaining Phases 6–7
+- [x] Moderator inspection & undo double-undo race hardening (`0018_phase5_undo_and_notifications.sql`: `pg_advisory_xact_lock`, unique partial index on `undone_log_id`, `removal_source` restore on posts/comments; `ModeratorScreen.tsx`: `Already undone` UI state) — *pending live concurrency check after `0018` applied on dev*
+- [x] Notification event wiring audit & duplicate prevention (verified 4 live callers: `complaints_set_visibility`, `admin_resolve_report`, `admin_hide_disputed_notice`, `admin_request_temp_privilege`; confirmed `0016` removed obsolete 3-report auto-hide callers; added `FOR UPDATE` in `admin_hide_disputed_notice` and exact `=` cap check in `admin_request_temp_privilege`)
+- [ ] Apply `supabase/migrations/0018_phase5_undo_and_notifications.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
 - [ ] Missing My Complaints navigation/view (subject to existing product requirements)
 - [ ] Transport fare complaint moderation UI (`transport_set_fare_complaint_visibility()`)
 - [ ] MFA and backup Moderator access review
 - [ ] Places seed-data quality baseline (15–20 verified/clearly labelled dev places per campus)
-- [ ] Responsive (`360px`, `768px`, `1280px`) and low-bandwidth testing
+- [ ] Live responsive/low-bandwidth testing & remaining `/places` (`38px`) / `/complaints` (`40px`/`36px`) tap-target polish
 

@@ -38,6 +38,20 @@ export function canUndoAuditRow(row: Pick<ModeratorAuditRow, "isReversible" | "b
   return true;
 }
 
+export function collectUndoneLogIds(
+  rows: readonly Pick<ModeratorAuditRow, "action" | "afterState">[]
+): Set<string> {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    if (!row.action.startsWith("undo_")) continue;
+    const raw = row.afterState?.undone_log_id;
+    if (typeof raw === "string" && raw.trim()) {
+      ids.add(raw.trim());
+    }
+  }
+  return ids;
+}
+
 export function formatRollbackSummary(counts: RollbackPreviewCounts): string {
   if (counts.total === 0) {
     return "No reversible admin actions found since that date.";
