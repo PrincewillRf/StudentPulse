@@ -134,3 +134,47 @@ export async function submitFareComplaintAction(input: {
 
   return { ok: true, complaintId: String(data) };
 }
+
+/**
+ * Audited Hide / Restore for fare complaints (transport admins & moderators).
+ */
+export async function setFareComplaintVisibilityAction(input: {
+  complaintId: string;
+  routeId: string;
+  decision: "hide" | "restore";
+  reason?: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (input.decision !== "hide" && input.decision !== "restore") {
+    return { ok: false, message: "Invalid moderation action." };
+  }
+  const cleanReason = input.reason?.trim() ?? "";
+  if (input.decision === "hide" && !cleanReason) {
+    return { ok: false, message: "Provide a reason before hiding this complaint." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const { error } = await supabase.rpc(
+    "transport_set_fare_complaint_visibility",
+    {
+      p_complaint_id: input.complaintId,
+      p_decision: input.decision,
+      p_reason: input.decision === "hide" ? cleanReason : null,
+    }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      message: error.message || "Could not update fare complaint visibility.",
+    };
+  }
+
+  revalidatePath(`/transport/${input.routeId}`);
+  revalidatePath("/complaints");
+  revalidatePath("/moderator");
+  return { ok: true };
+}

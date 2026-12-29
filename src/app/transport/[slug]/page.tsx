@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
 import { LoadingState } from "@/modules/core/components/StateViews";
 import {
+  fetchCanModerateTransport,
   fetchFareComplaints,
   fetchHasVotedToday,
   fetchPublicRouteVotes,
@@ -26,10 +27,11 @@ async function RouteDetailContent({
     notFound();
   }
 
-  const [votes, complaints, myVoteToday] = await Promise.all([
+  const [votes, complaints, myVoteToday, canModerateFares] = await Promise.all([
     fetchPublicRouteVotes(route.id),
     fetchFareComplaints(route.id),
     fetchHasVotedToday(route.id),
+    fetchCanModerateTransport(),
   ]);
 
   return (
@@ -38,6 +40,7 @@ async function RouteDetailContent({
       serverVotes={votes}
       serverComplaints={complaints}
       serverMyVoteToday={myVoteToday}
+      canModerateFares={canModerateFares}
     />
   );
 }

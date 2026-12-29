@@ -15,6 +15,7 @@ import {
   validateFareAmount,
   validateFareComplaintInput,
 } from "../fare-utils";
+import { setFareComplaintVisibilityAction } from "../transport-actions";
 import {
   loadPreviewComplaints,
   loadPreviewVotes,
@@ -55,11 +56,13 @@ export function RouteDetailScreen({
   serverVotes,
   serverComplaints,
   serverMyVoteToday,
+  canModerateFares = false,
 }: {
   route: TransportRoute;
   serverVotes: TransportVoteRecord[];
   serverComplaints: FareComplaintRecord[];
   serverMyVoteToday: number | null;
+  canModerateFares?: boolean;
 }) {
   use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
@@ -581,6 +584,29 @@ export function RouteDetailScreen({
                   <span className="text-[var(--text-soft)]">by {c.authorName}</span>
                 </div>
                 <p className="mt-1 text-[15px] text-[var(--text)]">{c.note}</p>
+                {canModerateFares && !isPreview ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await setFareComplaintVisibilityAction({
+                          complaintId: c.id,
+                          routeId: route.id,
+                          decision: "hide",
+                          reason: "Hidden by transport moderator",
+                        });
+                        if (res.ok) {
+                          setComplaints((prev) => prev.filter((item) => item.id !== c.id));
+                        } else {
+                          setComplaintFeedback({ kind: "error", text: res.message });
+                        }
+                      }}
+                      className="min-h-[36px] cursor-pointer rounded-[8px] border border-[var(--line)] px-3 text-[12px] font-medium text-[var(--status-urgent)] hover:bg-[var(--surface-info)]"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

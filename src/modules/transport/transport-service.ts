@@ -15,6 +15,20 @@ import {
  * Reads votes from transport_public_votes (omits user_id to keep voters private).
  */
 
+export async function fetchCanModerateTransport(): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return false;
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return false;
+
+  const { data, error } = await supabase.rpc("core_is_active_admin", {
+    p_campus_id: null,
+    p_module_id: "transport",
+  });
+  return !error && Boolean(data);
+}
+
 export async function fetchTransportRoutes(): Promise<TransportRoute[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [...DEFAULT_TRANSPORT_ROUTES];
