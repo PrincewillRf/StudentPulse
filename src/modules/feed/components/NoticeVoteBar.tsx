@@ -233,6 +233,14 @@ export function NoticeVoteBar({
         ) : null}
       </div>
 
+      {typeof summary.changesRemaining === "number" && summary.myVote !== null ? (
+        <p className="text-[12px] text-[var(--text-soft)]">
+          {summary.changesRemaining > 0
+            ? `${summary.changesRemaining} of 2 vote changes remaining today (Africa/Lagos).`
+            : "0 of 2 vote changes remaining today. Resets tomorrow (Africa/Lagos)."}
+        </p>
+      ) : null}
+
       {hint ? (
         <p role="status" className="text-[12px] text-[var(--text-soft)]">
           {hint}

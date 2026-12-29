@@ -20,16 +20,31 @@ export const metadata: Metadata = { title: "Admin" };
 
 async function AdminContent() {
   await io();
-  const [scope, reportGroups, disputed, faculties, departments, tempGrants] =
+  const scope = await fetchAdminSessionInfo();
+  const renderedAtMs = getAdminTimestampMs();
+
+  if (!scope || scope.isFrozen) {
+    return (
+      <AdminScreen
+        serverScope={scope}
+        serverReportGroups={[]}
+        serverDisputed={[]}
+        serverFaculties={[]}
+        serverDepartments={[]}
+        serverTempGrants={[]}
+        renderedAtMs={renderedAtMs}
+      />
+    );
+  }
+
+  const [reportGroups, disputed, faculties, departments, tempGrants] =
     await Promise.all([
-      fetchAdminSessionInfo(),
       fetchAdminReportGroups(),
       fetchAdminDisputedNotices(),
       fetchActiveFaculties(),
       fetchActiveDepartments(),
       fetchMyAdminTempGrants(),
     ]);
-  const renderedAtMs = getAdminTimestampMs();
 
   return (
     <AdminScreen

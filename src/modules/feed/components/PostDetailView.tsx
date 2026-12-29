@@ -12,6 +12,7 @@ import {
   formatPostAge,
   formatVisibilitySummary,
   getCampusDisplay,
+  getPostEditWindowStatus,
   getPostTypeLabel,
 } from "../feed-utils";
 import { loadPreviewPosts, savePreviewPosts } from "../preview-store";
@@ -77,6 +78,7 @@ export function PostDetailView({
   const isAuthor = isPreview
     ? post.authorId === "preview-user"
     : Boolean(user && user.id === post.authorId);
+  const editWindow = getPostEditWindowStatus(post.createdAt);
   const isLoggedIn = Boolean(user);
   const campus = getCampusDisplay(
     post.isAllCampuses ? null : post.audienceCampuses[0] ?? post.whereCampusId
@@ -84,6 +86,11 @@ export function PostDetailView({
   const narrowed = formatNarrowedLine(post);
 
   const handleSaveEdit = async () => {
+    if (!editWindow.canEdit) {
+      setIsEditing(false);
+      setStatusMessage("Posts can only be edited within 30 minutes of creation.");
+      return;
+    }
     const trimmed = editBody.trim();
     if (!trimmed || trimmed.length > MAX_POST_BODY_LENGTH) {
       setStatusMessage("Post text must be between 1 and 500 characters.");
@@ -334,21 +341,28 @@ export function PostDetailView({
         ) : null}
 
         {isAuthor && !isEditing ? (
-          <div className="flex flex-wrap gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
-            >
-              Edit post
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
-            >
-              Delete post
-            </button>
+          <div className="space-y-2 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {editWindow.canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--text)]"
+                >
+                  Edit post
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] text-[var(--status-urgent)]"
+              >
+                Delete post
+              </button>
+            </div>
+            <p className="text-[12px] text-[var(--text-soft)]">
+              {editWindow.label}
+            </p>
           </div>
         ) : null}
       </article>

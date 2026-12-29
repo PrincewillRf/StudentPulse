@@ -47,11 +47,21 @@ export async function fetchAdminSessionInfo(): Promise<AdminScopeBannerInfo | nu
       fetchMyAdminScope(),
     ]);
 
-    if (!isActive || !scope || scope.isFrozen) return null;
+    if (scope?.isFrozen) {
+      return {
+        role: "admin",
+        campuses: [],
+        modules: [],
+        isFrozen: true,
+      };
+    }
+
+    if (!isActive || !scope) return null;
     return {
       role: "admin",
       campuses: scope.campuses,
       modules: scope.modules,
+      isFrozen: false,
     };
   }
 

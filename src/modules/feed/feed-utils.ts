@@ -53,6 +53,37 @@ export function formatPostAge(
   return `${diffMonths}mo ago`;
 }
 
+export const POST_EDIT_WINDOW_MINUTES = 30;
+export const POST_EDIT_WINDOW_MS = POST_EDIT_WINDOW_MINUTES * 60 * 1000;
+
+export function getPostEditWindowStatus(
+  createdAt: string,
+  nowMs: number = Date.now()
+): { canEdit: boolean; remainingMinutes: number; label: string } {
+  const createdMs = new Date(createdAt).getTime();
+  if (!Number.isFinite(createdMs)) {
+    return {
+      canEdit: false,
+      remainingMinutes: 0,
+      label: "Editing window (30 minutes after posting) has expired.",
+    };
+  }
+  const remainingMs = createdMs + POST_EDIT_WINDOW_MS - nowMs;
+  if (remainingMs <= 0) {
+    return {
+      canEdit: false,
+      remainingMinutes: 0,
+      label: "Editing window (30 minutes after posting) has expired.",
+    };
+  }
+  const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
+  return {
+    canEdit: true,
+    remainingMinutes,
+    label: `Editable for ${remainingMinutes}m`,
+  };
+}
+
 /**
  * One-line audience label when a post is narrowed (e.g. "Computer Science · 200L").
  * Returns null if the post is NOT narrowed.

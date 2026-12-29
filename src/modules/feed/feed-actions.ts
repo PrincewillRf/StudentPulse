@@ -80,18 +80,30 @@ export async function editOwnPostAction(input: {
     return { ok: false, message: "Log in required." };
   }
 
-  const { error } = await supabase
-    .from("feed_posts")
-    .update({ body, updated_at: new Date().toISOString() })
-    .eq("id", input.postId)
-    .eq("author_id", userData.user.id)
-    .is("removed_at", null);
+  const { error } = await supabase.rpc("feed_edit_own_post", {
+    p_post_id: input.postId,
+    p_body: body,
+  });
 
   if (error) {
+    const msg = (error.message ?? "").toLowerCase();
+    if (msg.includes("30 minutes")) {
+      return {
+        ok: false,
+        message: "Posts can only be edited within 30 minutes of creation.",
+      };
+    }
+    if (error.code === "PGRST202") {
+      return {
+        ok: false,
+        message: "Editing is temporarily unavailable while database updates are pending.",
+      };
+    }
     return { ok: false, message: "Could not update your post." };
   }
 
   revalidatePath("/");
+  revalidatePath("/me/posts");
   revalidatePath(`/posts/${input.postId}`);
   return { ok: true };
 }
@@ -130,7 +142,7 @@ export async function deleteOwnPostAction(
 
 /**
  * Casts or changes a Confirm / Dispute vote on a Notice post via
- * the parameterized feed_cast_notice_vote RPC.
+ * the parameterized feed_cast_notice_vote RPC (1 initial + max 2 changes/day Africa/Lagos).
  */
 export async function voteNoticeAction(input: {
   postId: string;
@@ -171,6 +183,8 @@ export async function voteNoticeAction(input: {
     total_votes?: number;
     is_disputed?: boolean;
     my_vote?: NoticeVoteChoice;
+    changes_used_today?: number;
+    changes_remaining?: number;
   };
 
   revalidatePath("/");
@@ -183,6 +197,14 @@ export async function voteNoticeAction(input: {
       totalVotes: Number(parsed.total_votes ?? 0),
       isDisputed: Boolean(parsed.is_disputed),
       myVote: parsed.my_vote ?? input.vote,
+      changesUsedToday:
+        typeof parsed.changes_used_today === "number"
+          ? parsed.changes_used_today
+          : undefined,
+      changesRemaining:
+        typeof parsed.changes_remaining === "number"
+          ? parsed.changes_remaining
+          : undefined,
     },
   };
 }

@@ -76,6 +76,7 @@ export function RouteDetailScreen({
       : serverComplaints
   );
   const [myVoteToday, setMyVoteToday] = useState<number | null>(serverMyVoteToday);
+  const [changesRemaining, setChangesRemaining] = useState<number>(2);
 
   const [customAmount, setCustomAmount] = useState("");
   const [voteFeedback, setVoteFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -116,29 +117,50 @@ export function RouteDetailScreen({
       return;
     }
 
-    const todayStr = getLagosDateString();
-    if (myVoteToday !== null) {
+    if (myVoteToday === check.amount) {
       setVoteFeedback({
-        kind: "error",
-        text: `You already voted ${formatNaira(myVoteToday)} today. You can vote again tomorrow.`,
+        kind: "ok",
+        text: `Your vote is already ${formatNaira(check.amount)} today.`,
       });
       return;
     }
 
+    const isChange = myVoteToday !== null;
+    if (isChange && changesRemaining <= 0) {
+      setVoteFeedback({
+        kind: "error",
+        text: "0 of 2 vote changes remaining today. Try again tomorrow (Africa/Lagos).",
+      });
+      return;
+    }
+
+    const todayStr = getLagosDateString();
     const tempVote = createTempVote(route.id, check.amount, todayStr);
 
     const previousVotes = votes;
+    const previousMyVote = myVoteToday;
+    const previousRemaining = changesRemaining;
     // Optimistic update immediately
-    setVotes((prev) => [tempVote, ...prev]);
+    setVotes((prev) =>
+      isChange
+        ? [tempVote, ...prev.slice(1)]
+        : [tempVote, ...prev]
+    );
     setMyVoteToday(check.amount);
+    if (isChange) {
+      setChangesRemaining((prev) => Math.max(0, prev - 1));
+    }
     setCustomAmount("");
 
     if (isPreview) {
       const all = [tempVote, ...loadPreviewVotes()];
       savePreviewVotes(all);
+      const nextRem = isChange ? Math.max(0, previousRemaining - 1) : previousRemaining;
       setVoteFeedback({
         kind: "ok",
-        text: `Vote saved: ${formatNaira(check.amount)} (preview mode).`,
+        text: isChange
+          ? `Vote changed to ${formatNaira(check.amount)} (${nextRem} of 2 changes remaining today, preview).`
+          : `Vote saved: ${formatNaira(check.amount)} (2 of 2 changes remaining today, preview).`,
       });
       return;
     }
@@ -151,13 +173,16 @@ export function RouteDetailScreen({
       });
 
       if (!res.ok) {
-        // Roll back instantly if server refuses (e.g. duplicate vote today).
         setVotes(previousVotes);
-        setMyVoteToday(null);
+        setMyVoteToday(previousMyVote);
+        setChangesRemaining(previousRemaining);
         setVoteFeedback({ kind: "error", text: res.message });
         return;
       }
 
+      if (typeof res.changesRemaining === "number") {
+        setChangesRemaining(res.changesRemaining);
+      }
       setVotes((prev) =>
         prev.map((v) =>
           v.id === tempVote.id
@@ -167,11 +192,14 @@ export function RouteDetailScreen({
       );
       setVoteFeedback({
         kind: "ok",
-        text: `Thanks! Your vote (${formatNaira(res.amountNaira)}) is recorded for today.`,
+        text: isChange
+          ? `Vote updated to ${formatNaira(res.amountNaira)} for today.`
+          : `Thanks! Your vote (${formatNaira(res.amountNaira)}) is recorded for today.`,
       });
     } catch {
       setVotes(previousVotes);
-      setMyVoteToday(null);
+      setMyVoteToday(previousMyVote);
+      setChangesRemaining(previousRemaining);
       setVoteFeedback({
         kind: "error",
         text: "Connection error. Your vote was not saved.",
@@ -402,10 +430,19 @@ export function RouteDetailScreen({
         ) : null}
 
         {myVoteToday !== null ? (
-          <p className="text-[15px] text-[var(--brand-accent-text)]">
-            You voted <strong>{formatNaira(myVoteToday)}</strong> on this route today.
-          </p>
-        ) : (
+          <div className="space-y-1">
+            <p className="text-[14px] text-[var(--brand-accent-text)]">
+              You voted <strong>{formatNaira(myVoteToday)}</strong> on this route today.
+            </p>
+            <p className="text-[12px] text-[var(--text-soft)]">
+              {changesRemaining > 0
+                ? `${changesRemaining} of 2 vote changes remaining today (Africa/Lagos).`
+                : "0 of 2 vote changes remaining today. Resets tomorrow (Africa/Lagos)."}
+            </p>
+          </div>
+        ) : null}
+
+        {myVoteToday === null || changesRemaining > 0 ? (
           <>
             <div className="flex flex-wrap gap-2">
               {suggestedAmounts.map((amt) => (
@@ -448,11 +485,11 @@ export function RouteDetailScreen({
                 disabled={isVoting || !customAmount.trim()}
                 className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
               >
-                {isVoting ? "Saving..." : "Vote"}
+                {isVoting ? "Saving..." : myVoteToday !== null ? "Change vote" : "Vote"}
               </button>
             </form>
           </>
-        )}
+        ) : null}
       </section>
 
       {/* Fare complaints */}

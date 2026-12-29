@@ -32,8 +32,12 @@ export interface AdminReportQueueItem {
 
 export type AdminQueueDecision = "hide" | "keep";
 
+export const FROZEN_ADMIN_CONSOLE_MESSAGE =
+  "Admin console access freezed, Contact relevant authorities for resolution";
+
 export interface AdminScopeBannerInfo {
   role: "admin" | "moderator";
   campuses: string[];
   modules: string[];
+  isFrozen?: boolean;
 }

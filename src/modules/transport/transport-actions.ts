@@ -12,7 +12,14 @@ export async function castFareVoteAction(input: {
   routeId: string;
   amountNaira: number;
 }): Promise<
-  | { ok: true; voteId: string; amountNaira: number; voteDate: string }
+  | {
+      ok: true;
+      voteId: string;
+      amountNaira: number;
+      voteDate: string;
+      changesUsedToday?: number;
+      changesRemaining?: number;
+    }
   | { ok: false; message: string }
 > {
   const check = validateFareAmount(input.amountNaira);
@@ -51,6 +58,8 @@ export async function castFareVoteAction(input: {
     vote_id?: string;
     amount_naira?: number;
     vote_date?: string;
+    changes_used_today?: number;
+    changes_remaining?: number;
   };
 
   revalidatePath("/transport");
@@ -62,6 +71,14 @@ export async function castFareVoteAction(input: {
     voteId: String(parsed.vote_id ?? `vote-${Date.now()}`),
     amountNaira: Number(parsed.amount_naira ?? check.amount),
     voteDate: String(parsed.vote_date ?? ""),
+    changesUsedToday:
+      typeof parsed.changes_used_today === "number"
+        ? parsed.changes_used_today
+        : undefined,
+    changesRemaining:
+      typeof parsed.changes_remaining === "number"
+        ? parsed.changes_remaining
+        : undefined,
   };
 }
 

@@ -91,7 +91,7 @@ WHERE id = 'messages';
 | 26 Dec 2026 | Antigravity (Gemini) | Steps 1–11 built, migrations `0001`–`0012` applied on dev, responsive layout, Vercel deployed. | Full wiring & audit |
 | 27 Dec 2026 | Antigravity (Gemini) | Applied approved stabilisation sequence on `studentpulse-dev`: disabled `messages` (`is_enabled = false`), verified & Git-linked official Vercel project `studentpulse` (`studentpulse-sooty.vercel.app`, `NEXT_PUBLIC_INSTITUTION_ID=ebsu`, `NEXT_PUBLIC_SITE_URL`), verified `0014`, applied & verified `0015_security_and_notifications_polish.sql` (incl. `core_get_role` revoke from `anon`), kept `studentpulse-live` and duplicate Vercel project untouched. | Complete 15-point manual checklist, seed places, buy `studentpulse.ng`, legal review. |
 | 28 Dec 2026 | Antigravity (Gemini) | Phase 2 pushed to `origin/main` (`8e328eb`, `214bd9e`, `911e298`). | Apply & verify `0016` on `studentpulse-dev`. |
-| 29 Dec 2026 | Antigravity (Gemini) | Phase 3 completed: redesigned `/me` (collapsed-by-default edit panel that collapses on save, clean student IA, email moved into Account settings, Danger Zone requiring `DELETE` + password reauth), audited display-name propagation (zero snapshot columns across SQL tables; added full route/layout revalidation on `saveProfileAction`; verified anonymous complaints stay masked). | Push Phase 3; apply `0016` on `studentpulse-dev`; proceed to Phase 4. |
+| 29 Dec 2026 | Antigravity (Gemini) | User confirmed `0016` applied on `studentpulse-dev`. Phase 3 pushed (`b7f5f08`). Phase 4 completed: 30-min post edit window (trigger + RPC + UI countdown/expiry), voting limits (1 initial + 2 changes/day Africa/Lagos with advisory locks on notice & fare votes + remaining counter UI), frozen Admin console exact notice with zero privileged data fetch, proposed `0017_phase4_business_rules.sql`. | Push Phase 4; apply `0017` on `studentpulse-dev`; proceed to Phase 5. |
 
 ## 3.6 Persistent master checklist (Phases 1–7)
 
@@ -100,30 +100,32 @@ WHERE id = 'messages';
 - [x] Phase 2 entry baseline captured (clean `main` at `33e0f5a`; `npm run build` failed on `/admin` `Date.now()` under Next.js 16.5.3 Cache Components)
 - [ ] **Missing artifact:** No standalone Phase 1 findings report document (from the master prompt) exists in this repository — only Sections 3.1–3.5 above and the 27 Dec 2026 session log.
 
-### Phase 2 — Pushed to `origin/main` (`8e328eb`, `214bd9e`, `911e298`; `0016` **not applied** on dev)
+### Phase 2 — Pushed (`8e328eb`, `214bd9e`, `911e298`); `0016` applied on dev
 - [x] Fix Next.js 16.5.3 Cache Components production build (`/admin` `await io()`, `fetchFareBoardSummaries()` empty guard + `await io()`)
 - [x] Remove signed-in email from feed bar (`FeedScreen.tsx`)
 - [x] Exclude author-deleted / removed posts from My Posts & post detail (`feed-service.ts`, `/me/posts`, `PostDetailView.tsx`, `feed-actions.ts`)
 - [x] Fix auth confirmation callback (`code`, `token_hash`, existing session recovery, clear login recovery copy)
 - [x] Fix Places reporting UI & safe RPC error mapping (`PlaceDetailScreen.tsx`, `reports-actions.ts`, `ReportDialog.tsx`, `validation.ts`)
-- [x] Remove 3-report auto-hide policy (UI + preview store + proposed `0016_phase2_reports_and_cleanup.sql`)
+- [x] Remove 3-report auto-hide policy (UI + preview store + `0016_phase2_reports_and_cleanup.sql`)
 - [x] Add shared grouped `ReportQueueList` and Moderator **Reports** tab (`/moderator` & `/admin`)
-- [x] Automated checks passing: `npm test` (98/98), `typecheck` (0 errors), `lint` (0 errors, 1 pre-existing warning), `npm run build` (28/28 routes)
-- [x] Push local `main` to `origin/main` (`33e0f5a..911e298`)
-- [ ] Apply & verify `supabase/migrations/0016_phase2_reports_and_cleanup.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
+- [x] Apply `supabase/migrations/0016_phase2_reports_and_cleanup.sql` on **`studentpulse-dev`** (user confirmed 29 Dec 2026)
 - [ ] Live multi-account verification of Phase 2 flows on dev (incl. live Places report failure path)
 
-### Phase 3 — Profile & identity experience
+### Phase 3 — Pushed (`b7f5f08`)
 - [x] `/me` profile redesign (collapsed-by-default editing, collapses on save, clean IA hierarchy, email moved to Account settings)
 - [x] Move account deletion into protected Danger Zone inside Account settings with `DELETE` confirmation + server-side password reauthentication
 - [x] Display-name propagation audit & fix (verified zero snapshot columns; added full layout/path revalidation in `saveProfileAction`; verified anonymous complaints masked)
 - [ ] Note: full `auth.users` email row removal still requires server-side admin auth API (`SUPABASE_SERVICE_ROLE_KEY`) + NDPA review
 - [ ] Live multi-account verification of profile edit, display-name propagation across older activities, and Danger Zone deletion on `studentpulse-dev`
 
-### Preserved for Phases 4–7
-- [ ] Strict 30-minute post edit deadline (DB/backend trigger/policy + UI countdown & expiry message)
-- [ ] Voting rule: 1 initial vote + max 2 changes per item per `Africa/Lagos` calendar day (DB-enforced + concurrency-safe + remaining counter UI)
-- [ ] Frozen Admin console displaying exact message: `Admin console access freezed, Contact relevant authorities for resolution`
+### Phase 4 — Product business rules (`0017` **not applied** on dev)
+- [x] Strict 30-minute post edit deadline (SQL trigger `feed_enforce_edit_window` + RPC `feed_edit_own_post` + UI countdown/expiry lock)
+- [x] Voting rules: 1 initial vote + max 2 changes per item per `Africa/Lagos` calendar day (DB advisory locks on `feed_votes` & `transport_votes` + remaining counter UI)
+- [x] Frozen Admin console displaying exact message: `Admin console access freezed, Contact relevant authorities for resolution` (zero privileged data fetched or exposed)
+- [ ] Apply `supabase/migrations/0017_phase4_business_rules.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
+- [ ] Live multi-account verification of 30-min edit expiry, vote change caps, and frozen Admin console
+
+### Preserved for Phases 5–7
 - [ ] Moderator inspection & undo of eligible Admin actions + double-undo race verification
 - [ ] Notification event wiring audit (confirm real callers & duplicate prevention)
 - [ ] Missing My Complaints navigation/view (subject to existing product requirements)

@@ -32,9 +32,10 @@ import {
   SEED_PREVIEW_DISPUTED,
   SEED_PREVIEW_REPORT_GROUPS,
 } from "../preview-store";
-import type {
-  AdminScopeBannerInfo,
-  AdminTempGrantRow,
+import {
+  FROZEN_ADMIN_CONSOLE_MESSAGE,
+  type AdminScopeBannerInfo,
+  type AdminTempGrantRow,
 } from "../types";
 
 const PRIVILEGE_LABELS: Record<string, string> = {
@@ -173,6 +174,27 @@ export function AdminScreen({
         <Link
           href="/"
           className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white"
+        >
+          Back to feed
+        </Link>
+      </div>
+    );
+  }
+
+  if (effectiveScope.isFrozen) {
+    return (
+      <div className="px-4 py-12 text-center">
+        <div
+          role="alert"
+          className="mx-auto max-w-lg rounded-[12px] border border-[var(--status-urgent)]/40 bg-[#fdeceb]/50 p-6"
+        >
+          <p className="text-[16px] font-semibold text-[var(--status-urgent)]">
+            {FROZEN_ADMIN_CONSOLE_MESSAGE}
+          </p>
+        </div>
+        <Link
+          href="/"
+          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[var(--line)] px-4 text-[15px] font-medium text-[var(--text)] hover:bg-[var(--surface-info)]"
         >
           Back to feed
         </Link>

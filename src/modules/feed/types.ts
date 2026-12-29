@@ -64,6 +64,7 @@ export interface FeedPost {
   confirmCount?: number;
   disputeCount?: number;
   myVote?: NoticeVoteChoice | null;
+  myVoteChangesRemaining?: number;
 }
 
 export type NoticeVoteChoice = "confirm" | "dispute";
@@ -74,6 +75,8 @@ export interface NoticeVoteSummary {
   totalVotes: number;
   isDisputed: boolean;
   myVote: NoticeVoteChoice | null;
+  changesUsedToday?: number;
+  changesRemaining?: number;
 }
 
 export interface DisputedNoticeItem {
