@@ -29,6 +29,7 @@ import type { FeedCursor, FeedPost, FeedQueryOptions } from "../types";
 import { PostCard } from "./PostCard";
 
 const FEED_PAGE_SIZE = 20;
+const EMPTY_POSTS: FeedPost[] = [];
 
 function subscribeStorage(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -104,14 +105,20 @@ export function FeedScreen({
   const [deptFilterId, setDeptFilterId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const [pagedPosts, setPagedPosts] = useState<FeedPost[]>(serverPosts);
-  const [nextCursor, setNextCursor] = useState<FeedCursor | null>(initialNextCursor);
-  const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
-  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [pagedState, setPagedState] = useState<{
+    key: string;
+    base: FeedPost[];
+    posts: FeedPost[];
+    nextCursor: FeedCursor | null;
+    hasMore: boolean;
+  } | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
   const requestSeqRef = useRef(0);
-  const hasSkippedInitialEffectRef = useRef(false);
 
   const previewCampusId = useSyncExternalStore(
     subscribeStorage,
@@ -145,6 +152,35 @@ export function FeedScreen({
 
   const effectiveTab = tabs.some((t) => t.id === activeTab) ? activeTab : DEFAULT_FEED_TAB;
   const activeCampusFilter = resolveCampusFilter(effectiveTab, homeCampusId);
+  const trimmedSearch = searchQuery.trim();
+  const isDefaultQuery =
+    !activeCampusFilter && !facultyFilterId && !deptFilterId && !trimmedSearch;
+  const queryKey = `${activeCampusFilter ?? ""}|${facultyFilterId}|${deptFilterId}|${trimmedSearch}`;
+
+  const activePagedState =
+    pagedState &&
+    pagedState.key === queryKey &&
+    (!isDefaultQuery || pagedState.base === serverPosts)
+      ? pagedState
+      : null;
+
+  const pagedPosts = activePagedState
+    ? activePagedState.posts
+    : isDefaultQuery
+      ? serverPosts
+      : EMPTY_POSTS;
+  const nextCursor = activePagedState
+    ? activePagedState.nextCursor
+    : isDefaultQuery
+      ? initialNextCursor
+      : null;
+  const hasMore = activePagedState
+    ? activePagedState.hasMore
+    : isDefaultQuery
+      ? initialHasMore
+      : false;
+  const isFilterLoading = isSupabaseReady && !isDefaultQuery && loadingKey === queryKey;
+  const loadError = errorState?.key === queryKey ? errorState.message : null;
 
   const buildQueryOptions = useCallback(
     (cursor: FeedCursor | null): FeedQueryOptions => ({
@@ -153,81 +189,88 @@ export function FeedScreen({
       campusId: activeCampusFilter,
       facultyId: facultyFilterId || null,
       departmentId: deptFilterId || null,
-      searchQuery: searchQuery.trim() || null,
+      searchQuery: trimmedSearch || null,
     }),
-    [activeCampusFilter, facultyFilterId, deptFilterId, searchQuery]
+    [activeCampusFilter, facultyFilterId, deptFilterId, trimmedSearch]
   );
 
   // Re-fetch page 1 from the database when filters change so pagination stays exact.
+  // Default query reads serverPosts directly without calling setState in an effect.
   useEffect(() => {
-    if (!isSupabaseReady) return;
-    if (!hasSkippedInitialEffectRef.current) {
-      hasSkippedInitialEffectRef.current = true;
-      return;
-    }
-
-    const isDefaultQuery =
-      !activeCampusFilter &&
-      !facultyFilterId &&
-      !deptFilterId &&
-      !searchQuery.trim();
-
-    if (isDefaultQuery) {
-      requestSeqRef.current += 1;
-      setPagedPosts(serverPosts);
-      setNextCursor(initialNextCursor);
-      setHasMore(initialHasMore);
-      setIsFilterLoading(false);
-      setLoadError(null);
-      return;
-    }
+    if (!isSupabaseReady || isDefaultQuery) return;
 
     const seq = ++requestSeqRef.current;
-    const delayMs = searchQuery.trim() ? 250 : 0;
+    const delayMs = trimmedSearch ? 250 : 0;
     const timer = window.setTimeout(async () => {
-      setIsFilterLoading(true);
-      setLoadError(null);
+      setLoadingKey(queryKey);
+      setErrorState(null);
       try {
         const result = await loadFeedPostsPageAction(buildQueryOptions(null));
         if (seq !== requestSeqRef.current) return;
-        setPagedPosts(result.posts);
-        setNextCursor(result.nextCursor);
-        setHasMore(result.hasMore);
+        setPagedState({
+          key: queryKey,
+          base: serverPosts,
+          posts: result.posts,
+          nextCursor: result.nextCursor,
+          hasMore: result.hasMore,
+        });
       } catch {
         if (seq !== requestSeqRef.current) return;
-        setLoadError("Could not load matching posts right now.");
+        setErrorState({
+          key: queryKey,
+          message: "Could not load matching posts right now.",
+        });
       } finally {
-        if (seq === requestSeqRef.current) setIsFilterLoading(false);
+        if (seq === requestSeqRef.current) setLoadingKey(null);
       }
     }, delayMs);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      requestSeqRef.current += 1;
+    };
   }, [
     isSupabaseReady,
-    activeCampusFilter,
-    facultyFilterId,
-    deptFilterId,
-    searchQuery,
+    isDefaultQuery,
+    queryKey,
+    trimmedSearch,
     buildQueryOptions,
     serverPosts,
-    initialNextCursor,
-    initialHasMore,
   ]);
 
   const handleLoadMore = async () => {
     if (!isSupabaseReady || !hasMore || !nextCursor || isLoadingMore) return;
     const seq = ++requestSeqRef.current;
+    const targetKey = queryKey;
+    const targetBase = serverPosts;
     setIsLoadingMore(true);
-    setLoadError(null);
+    setErrorState(null);
     try {
       const result = await loadFeedPostsPageAction(buildQueryOptions(nextCursor));
       if (seq !== requestSeqRef.current) return;
-      setPagedPosts((prev) => mergeUniquePosts(prev, result.posts));
-      setNextCursor(result.nextCursor);
-      setHasMore(result.hasMore);
+      setPagedState((prev) => {
+        const currentPosts =
+          prev &&
+          prev.key === targetKey &&
+          (!isDefaultQuery || prev.base === targetBase)
+            ? prev.posts
+            : isDefaultQuery
+              ? targetBase
+              : [];
+        return {
+          key: targetKey,
+          base: targetBase,
+          posts: mergeUniquePosts(currentPosts, result.posts),
+          nextCursor: result.nextCursor,
+          hasMore: result.hasMore,
+        };
+      });
     } catch {
       if (seq !== requestSeqRef.current) return;
-      setLoadError("Could not load more posts. Please try again.");
+      setErrorState({
+        key: targetKey,
+        message: "Could not load more posts. Please try again.",
+      });
     } finally {
       if (seq === requestSeqRef.current) setIsLoadingMore(false);
     }
@@ -307,11 +350,11 @@ export function FeedScreen({
     <div className="mx-auto w-full max-w-[680px]">
       {/* Aligned campus filter bar + desktop New post button */}
       <div className="border-b border-[var(--line)] bg-[var(--bg)]">
-        <div className="flex items-center gap-1 px-2 sm:px-4">
+        <div className="flex min-h-[48px] items-stretch gap-1 px-2 sm:min-h-[63px] sm:px-4">
           <div
             role="tablist"
             aria-label="Filter feed by campus"
-            className="flex min-w-0 flex-1 overflow-x-auto"
+            className="flex min-w-0 flex-1 items-stretch overflow-x-auto"
           >
             {tabs.map((tab) => {
               const isActive = effectiveTab === tab.id;
@@ -322,7 +365,7 @@ export function FeedScreen({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative min-h-[44px] shrink-0 cursor-pointer px-3 text-[14px] transition-colors sm:px-3.5 ${
+                  className={`relative flex min-h-[44px] shrink-0 cursor-pointer items-center px-3 text-[14px] transition-colors sm:px-3.5 ${
                     isActive
                       ? "font-semibold text-[var(--brand-accent-text)]"
                       : "text-[var(--text-soft)] hover:text-[var(--text)]"
@@ -340,36 +383,38 @@ export function FeedScreen({
             })}
           </div>
 
-          <button
-            type="button"
-            aria-label="Filter by faculty or department"
-            aria-expanded={filterOpen}
-            onClick={() => setFilterOpen((prev) => !prev)}
-            className={`flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-colors ${
-              hasActiveFilter
-                ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-                : "text-[var(--text-soft)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
-            }`}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          <div className="flex shrink-0 items-center">
+            <button
+              type="button"
+              aria-label="Filter by faculty or department"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((prev) => !prev)}
+              className={`flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-colors ${
+                hasActiveFilter
+                  ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                  : "text-[var(--text-soft)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
+              }`}
             >
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="7" y1="12" x2="17" y2="12" />
-              <line x1="10" y1="18" x2="14" y2="18" />
-            </svg>
-          </button>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="7" y1="12" x2="17" y2="12" />
+                <line x1="10" y1="18" x2="14" y2="18" />
+              </svg>
+            </button>
+          </div>
 
           {/* On tablet/desktop, keep Post CTA aligned right beside campus filters */}
-          <div className="hidden shrink-0 pl-1 sm:block">{newPostButton}</div>
+          <div className="hidden shrink-0 items-center pl-1 sm:flex">{newPostButton}</div>
         </div>
       </div>
 
@@ -456,8 +501,8 @@ export function FeedScreen({
 
       {/* Compact summary (counts only when > 0, no fares) + mobile New post CTA */}
       {summaryParts.length > 0 || !isSupabaseReady ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 sm:px-5">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--text-soft)]">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 sm:px-5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--text-soft)]">
             {summaryParts.length > 0 ? (
               <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--text)]">
                 <span
@@ -476,7 +521,7 @@ export function FeedScreen({
               </span>
             ) : null}
           </div>
-          <div className="sm:hidden">{newPostButton}</div>
+          <div className="shrink-0 sm:hidden">{newPostButton}</div>
         </div>
       ) : (
         <div className="flex items-center justify-end border-b border-[var(--line)] px-4 py-2 sm:hidden">

@@ -97,7 +97,7 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-tight transition-colors sm:text-[12px] ${
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0 text-[10px] leading-tight tracking-[-0.015em] transition-colors min-[360px]:px-0.5 min-[360px]:text-[11px] min-[360px]:tracking-normal sm:text-[12px] ${
                   isActive
                     ? "font-semibold text-[var(--brand-accent-text)]"
                     : "text-[var(--text-soft)] hover:text-[var(--text)]"

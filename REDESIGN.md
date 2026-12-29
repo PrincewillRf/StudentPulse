@@ -1,7 +1,7 @@
 # StudentPulse — Controlled Header & Feed Redesign
 
-Branch: `redesign/header-feed` (created from clean `main`).
-Phase: **0 complete (Audit & Plan — read-only, no app code edits, installs, typecheck, or build).**
+Branch: `redesign/header-feed` (merged/pushed on `main`).
+Phase: **4 complete (Verification, lint, responsive audit & polish done — live Supabase multi-account checks still pending).**
 
 ## 1. Files in Scope
 
@@ -167,12 +167,18 @@ Phase: **0 complete (Audit & Plan — read-only, no app code edits, installs, ty
 - **Phase 0 (Done):** Audit, wireframes, 3 logo concepts, risks -> `REDESIGN.md` (`7c06055`).
 - **Phase 1 (Done):** Design tokens (`globals.css`), custom Logo B geometric `S` masthead mark (`BrandHeader.tsx`), motto moved to `/about` & `/signup`, compact ~56px mobile header, responsive tablet top nav + centred column (`md`), desktop sidebar (`lg+`), `layout.tsx`/`manifest.ts` updated (`3649cb9`).
 - **Phase 2 (Done, pushed `47a0ea1`):** Feed data layer — removed client shuffling (`shuffleRecentPosts`), added DB `created_at DESC, id DESC` ordering (`fetchFeedPostsPage`, `fetchMyPosts`), keyset cursor pagination + `"Load more posts"`, server-side campus/faculty/dept/search filtering via `loadFeedPostsPageAction`, removed `fetchFareRangeSummary` from home route, updated `step4.test.ts`. **Reply counts omitted** (see migration note below).
-- **Phase 3 (Done):** Distinct campus-editorial feed layouts in `PostCard.tsx` (`notice` left accent rule + soft notice/disputed tint + Confirm/Dispute, `event` bulletin date/time/venue strip, `deal` green-labelled listing + location, `lost`/`found` utility alert strip + location + real author, `other` discussion hiding `"Other"` label + leading real author), `NoticeVoteBar.tsx` outdoor-readable `13px` polish, `FeedScreen.tsx` aligned campus filter bar + `New post` CTA (`sm+`), compact summary strip (counts only `> 0`, no fares, honest `(loaded)` suffix when paginated), centred `max-w-[680px]` editorial column.
-- **Phase 4 (Next):** Verification at `320`, `390`, `768`, `1024`, `1440px`, lint, fix regressions, capture screenshots (or note limitations).
+- **Phase 3 (Done, pushed `b6b8403`):** Distinct campus-editorial feed layouts in `PostCard.tsx` (`notice` left accent rule + soft notice/disputed tint + Confirm/Dispute, `event` bulletin date/time/venue strip, `deal` green-labelled listing + location, `lost`/`found` utility alert strip + location + real author, `other` discussion hiding `"Other"` label + leading real author), `NoticeVoteBar.tsx` outdoor-readable `13px` polish, `FeedScreen.tsx` aligned campus filter bar + `New post` CTA (`sm+`), compact summary strip (counts only `> 0`, no fares, honest `(loaded)` suffix when paginated), centred `max-w-[680px]` editorial column.
+- **Phase 4 (Done):** Verified in headless Chrome across `320`, `390`, `768`, `1024`, `1440px` plus `/about`, `/signup`, `/login`, `/places`, `/transport`, `/complaints`, `/me`, `/new-post`; fixed ESLint error, `320px` `BottomNav` label truncation, `64px` desktop header/filter alignment, and mobile summary CTA wrapping. All checks green (`lint`: 0 errors / 1 pre-existing `<img>` warning, `typecheck`: 0 errors, `test`: 110/110, `build`: 28/28 routes).
 
 ## 9. Phase Log
 
 - **Phase 0 (`7c06055`):** Audited core/feed/comments/RLS files, saved `REDESIGN.md`.
 - **Phase 1 (`3649cb9`, pushed):** Refined blue/green tokens (`16px` body), custom geometric Logo B (`BrandMark`), motto moved to `/about` & `/signup`, ~56px mobile header, tablet top nav + centred column (`md`–`lg`), desktop sidebar (`lg+`), `320px`-safe `BottomNav`. Created `StudentPulse` project + attached `PrincewillRf/StudentPulse` repo to enable pushes.
 - **Phase 2 (`47a0ea1`, pushed):** Implemented `fetchFeedPostsPage` (`created_at DESC, id DESC` + validated keyset cursor + server-side filters), `loadFeedPostsPageAction`, `sortFeedPostsNewestFirst`, `isValidFeedCursor`, removed `shuffleRecentPosts` and `fetchFareRangeSummary` from home feed, added `Load more posts` button, safe authors via `profiles_public_directory`. **Reply counts omitted:** accurate counts excluding `hidden_by_poster = true` beyond PostgREST's 1000-row cap need a migration (`comments_get_reply_counts(p_post_ids uuid[])` `SECURITY INVOKER` `GROUP BY post_id` RPC).
-- **Phase 3:** Distinct `PostCard` layouts per type (no invented titles/authors/counts; `"Other"` label hidden visually while preserving `type: "other"`), `NoticeVoteBar` `13px` contrast polish, aligned `FeedScreen` controls + `New post` CTA + `680px` centred editorial column. **Next:** Await `"approved"` for Phase 4 verification & lint.
+- **Phase 3 (`b6b8403`, pushed):** Distinct `PostCard` layouts per type (no invented titles/authors/counts; `"Other"` label hidden visually while preserving `type: "other"`), `NoticeVoteBar` `13px` contrast polish, aligned `FeedScreen` controls + `New post` CTA + `680px` centred editorial column.
+- **Phase 4 (Done):** Headless Chrome verification (0 console errors, 0 horizontal overflow across `320`/`390`/`768`/`1024`/`1440px` and 8 secondary routes, 0 sub-44px tap targets on `/`, `/about`, `/login`, `/transport`, `/me`, `/new-post`). Fixes applied:
+  1. `FeedScreen.tsx`: replaced synchronous `setState` in `useEffect` (`react-hooks/set-state-in-effect` error) with `queryKey`-scoped state and stable `EMPTY_POSTS` fallback.
+  2. `FeedScreen.tsx`: aligned filter bar height (`sm:min-h-[63px]` + `items-stretch` tabs) with the `64px` desktop sidebar header so `New post` has breathing room and the horizontal border rule aligns seamlessly across desktop.
+  3. `FeedScreen.tsx`: kept mobile `New post` CTA right-aligned on the summary row (no wrap), cutting `firstPostTop` from `212px` to `184px` (`320px`) / `167px` (`390px`).
+  4. `BottomNav.tsx`: tightened sub-`360px` label styling so `Complaints` renders fully without truncation at `320px`.
+  - **Pre-existing items noted (outside header/feed scope):** `/places` filter chips (`38px`), `/complaints` selects/Report buttons (`40px`/`36px`), `PlaceDetailScreen.tsx:199` `<img>` ESLint warning, and live Supabase verification (reply-count RPC migration, live keyset pagination, live disputed-notice card border sync; in preview mode `NoticeVoteBar` reads `studentpulse_preview_notice_votes_v1` while `PostCard` reads post DTO counts).
