@@ -157,13 +157,21 @@ export function NoticeVoteBar({
     <div className="space-y-2">
       {/* Status line: neutral normally, amber immediately when disputed */}
       <p
-        className={`text-[12px] ${
+        className={`flex items-center gap-1.5 text-[13px] leading-snug ${
           status.isDisputed
-            ? "font-medium text-[var(--status-pending)]"
+            ? "font-semibold text-[var(--status-pending)]"
             : "text-[var(--text-soft)]"
         }`}
       >
-        {status.label}
+        <span
+          className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
+            status.isDisputed
+              ? "bg-[var(--status-pending)]"
+              : "bg-[var(--text-soft)]/70"
+          }`}
+          aria-hidden="true"
+        />
+        <span>{status.label}</span>
       </p>
 
       {/* Quiet outline buttons >= 44px tall */}
@@ -173,15 +181,15 @@ export function NoticeVoteBar({
           disabled={isBusy}
           aria-pressed={summary.myVote === "confirm"}
           onClick={() => handleVote("confirm")}
-          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[12px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
+          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
             summary.myVote === "confirm"
               ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-              : "border-[var(--line)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
+              : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
           }`}
         >
           <svg
-            width="14"
-            height="14"
+            width="15"
+            height="15"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -200,15 +208,15 @@ export function NoticeVoteBar({
           disabled={isBusy}
           aria-pressed={summary.myVote === "dispute"}
           onClick={() => handleVote("dispute")}
-          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[12px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
+          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
             summary.myVote === "dispute"
-              ? "border-[var(--status-pending)] text-[var(--status-pending)]"
-              : "border-[var(--line)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
+              ? "border-[var(--status-pending)] bg-[#fff8ed] text-[var(--status-pending)]"
+              : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
           }`}
         >
           <svg
-            width="14"
-            height="14"
+            width="15"
+            height="15"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -226,7 +234,7 @@ export function NoticeVoteBar({
         {needsHomeCampus ? (
           <Link
             href="/me"
-            className="inline-flex min-h-[44px] items-center px-2 text-[12px] font-medium text-[var(--brand-primary)] underline"
+            className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-medium text-[var(--brand-primary)] underline"
           >
             Set your home campus to vote
           </Link>
@@ -242,7 +250,7 @@ export function NoticeVoteBar({
       ) : null}
 
       {hint ? (
-        <p role="status" className="text-[12px] text-[var(--text-soft)]">
+        <p role="status" className="text-[13px] text-[var(--text-soft)]">
           {hint}
           {hint === "Set your home campus to vote" ? (
             <>

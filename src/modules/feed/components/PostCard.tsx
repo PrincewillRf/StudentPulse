@@ -5,19 +5,51 @@ import {
   formatNarrowedLine,
   formatPostAge,
   getCampusDisplay,
-  getPostTypeLabel,
 } from "../feed-utils";
 import type { FeedPost } from "../types";
+import { isNoticeDisputed } from "../votes-utils";
 import { NoticeVoteBar } from "./NoticeVoteBar";
 
+function CampusDotLabel({
+  campusLabel,
+  dotColorVar,
+  extraCount,
+}: {
+  campusLabel: string;
+  dotColorVar: string;
+  extraCount: number;
+}) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-[var(--text-soft)]">
+      <span
+        className="inline-block h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: dotColorVar }}
+        aria-hidden="true"
+      />
+      <span className="truncate">
+        {campusLabel}
+        {extraCount > 0 ? ` +${extraCount}` : ""}
+      </span>
+    </span>
+  );
+}
+
+function GuestPhotoPlaceholder() {
+  return (
+    <div className="mt-3 flex min-h-[44px] items-center justify-center rounded-[8px] border border-[var(--line)] bg-[var(--surface-info)] px-3 text-[13px] font-medium text-[var(--text)]">
+      Log in to view photo
+    </div>
+  );
+}
+
 /**
- * Compact flat post card (StudentPulseDes.md Part 2 & Part 7):
- * - Small campus colour dot + plain text name
- * - Post type as plain text (Notice in red #B4261E)
- * - Post age (posts never auto-expire)
- * - One optional narrowed audience line (e.g. "Computer Science · 200L")
- * - No filled pills
- * - Notice posts show "Unverified · confirm with your department"
+ * Distinct campus-editorial feed layouts by content type (Phase 3):
+ * - Notice: left accent rule + soft notice/disputed surface + Confirm/Dispute bar
+ * - Event: structured date/time/venue bulletin strip
+ * - Deal: clean green-labelled campus listing with location
+ * - Lost & Found: utility alert block with location, date, and real author
+ * - Other (general discussion): hides the "Other" label, highlights real author
+ * Never invents titles, authors, comments, votes, or counts.
  */
 export function PostCard({
   post,
@@ -36,109 +68,228 @@ export function PostCard({
     ? null
     : post.audienceCampuses[0] ?? post.whereCampusId;
   const campus = getCampusDisplay(primaryCampusId);
-  const typeLabel = getPostTypeLabel(post.type);
   const narrowed = formatNarrowedLine(post);
   const age = formatPostAge(post.createdAt);
   const extraCampusCount =
     !post.isAllCampuses && post.audienceCampuses.length > 1
       ? post.audienceCampuses.length - 1
       : 0;
+  const authorLabel = post.authorName?.trim() || null;
 
-  const content = (
-    <article className="px-4 py-4">
-      {/* Meta row: campus dot + name, plain-text post type, age */}
-      <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--text-soft)]">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
-            <span
-              className="inline-block h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: campus.dotColorVar }}
-              aria-hidden="true"
+  const isNotice = post.type === "notice";
+  const isEvent = post.type === "event";
+  const isDeal = post.type === "deal";
+  const isLost = post.type === "lost";
+  const isFound = isLost && post.lostKind === "found";
+  const disputed = isNotice && isNoticeDisputed(post.confirmCount ?? 0, post.disputeCount ?? 0);
+
+  const eventSummary = [
+    post.eventDate
+      ? post.eventEndDate
+        ? `${post.eventDate} – ${post.eventEndDate}`
+        : post.eventDate
+      : null,
+    post.eventTime,
+    post.eventVenue,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const lostLocation = [
+    post.whereCampusId ? getCampusDisplay(post.whereCampusId).label : null,
+    post.whereSpot,
+    post.lostDate,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const dealLocation = [
+    post.whereCampusId ? getCampusDisplay(post.whereCampusId).label : null,
+    post.whereSpot,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const wrapperClasses = isNotice
+    ? disputed
+      ? "border-l-[3px] border-l-[var(--status-pending)] bg-[#fffbf2]"
+      : "border-l-[3px] border-l-[var(--status-urgent)] bg-[var(--surface-notice)]"
+    : isLost
+      ? isFound
+        ? "border-l-[3px] border-l-[var(--brand-accent)] bg-[var(--bg)]"
+        : "border-l-[3px] border-l-[#c98a12] bg-[var(--bg)]"
+      : "bg-[var(--bg)]";
+
+  const articleContent = (
+    <article className="px-4 py-4 sm:px-5 sm:py-5">
+      {/* Type-specific top metadata header */}
+      {post.type === "other" ? (
+        /* General discussion: hide "Other" label; lead with real author */
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            {authorLabel ? (
+              <span className="truncate text-[14px] font-semibold text-[var(--text)]">
+                {authorLabel}
+              </span>
+            ) : null}
+            <CampusDotLabel
+              campusLabel={campus.label}
+              dotColorVar={campus.dotColorVar}
+              extraCount={extraCampusCount}
             />
-            <span>
-              {campus.label}
-              {extraCampusCount > 0 ? ` +${extraCampusCount}` : ""}
-            </span>
-          </span>
-          <span
-            className={
-              post.type === "notice"
-                ? "font-medium text-[var(--status-urgent)]"
-                : "text-[var(--text-soft)]"
-            }
-          >
-            {post.type === "lost" && post.lostKind === "found"
-              ? "Found"
-              : typeLabel}
+          </div>
+          <span className="shrink-0 text-[13px] tabular-nums text-[var(--text-soft)]">
+            {age}
           </span>
         </div>
-        <span className="shrink-0">{age}</span>
-      </div>
+      ) : (
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span
+              className={`shrink-0 text-[12px] font-semibold uppercase tracking-[0.04em] ${
+                isNotice
+                  ? disputed
+                    ? "text-[var(--status-pending)]"
+                    : "text-[var(--status-urgent)]"
+                  : isEvent
+                    ? "text-[var(--brand-primary)]"
+                    : isDeal
+                      ? "text-[var(--brand-accent-text)]"
+                      : isFound
+                        ? "text-[var(--brand-accent-text)]"
+                        : "text-[var(--status-pending)]"
+              }`}
+            >
+              {isNotice
+                ? "Notice"
+                : isEvent
+                  ? "Event"
+                  : isDeal
+                    ? "Deal"
+                    : isFound
+                      ? "Found"
+                      : "Lost"}
+            </span>
+            <CampusDotLabel
+              campusLabel={campus.label}
+              dotColorVar={campus.dotColorVar}
+              extraCount={extraCampusCount}
+            />
+          </div>
+          <span className="shrink-0 text-[13px] tabular-nums text-[var(--text-soft)]">
+            {age}
+          </span>
+        </div>
+      )}
 
-      {/* Narrowed audience line (shown only when narrowed) */}
+      {/* Optional narrowed audience line (faculty/dept/level) */}
       {narrowed ? (
-        <p className="mt-1 text-[12px] text-[var(--text-soft)]">{narrowed}</p>
+        <p className="mt-1 text-[13px] text-[var(--text-soft)]">{narrowed}</p>
       ) : null}
 
-      {/* Body text */}
-      <p className="mt-2 whitespace-pre-line text-[15px] leading-snug text-[var(--text)]">
+      {/* Submitted body text verbatim (16px editorial scale, no invented title) */}
+      <p className="mt-2.5 whitespace-pre-line break-words text-[16px] leading-[1.55] text-[var(--text)]">
         {post.body}
       </p>
 
-      {/* Event details */}
-      {post.type === "event" && (post.eventDate || post.eventVenue) ? (
-        <p className="mt-2 text-[12px] text-[var(--text-soft)]">
-          {[
-            post.eventDate
-              ? post.eventEndDate
-                ? `${post.eventDate} – ${post.eventEndDate}`
-                : post.eventDate
-              : null,
-            post.eventTime,
-            post.eventVenue,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+      {/* Event detail bulletin strip */}
+      {isEvent && eventSummary ? (
+        <div className="mt-3 flex items-start gap-2 rounded-r-[8px] border-l-[3px] border-l-[var(--brand-primary)] bg-[var(--surface-muted)] px-3 py-2 text-[13px] text-[var(--text)]">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="var(--brand-primary)"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0"
+          >
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span className="min-w-0 break-words leading-snug">{eventSummary}</span>
+        </div>
+      ) : null}
+
+      {/* Lost / Found structured location & author strip */}
+      {isLost && (lostLocation || authorLabel) ? (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] border border-[var(--line)] bg-[var(--surface-muted)] px-3 py-2 text-[13px] text-[var(--text-soft)]">
+          {lostLocation ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text)]">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0 text-[var(--text-soft)]"
+              >
+                <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span className="break-words">{lostLocation}</span>
+            </span>
+          ) : null}
+          {authorLabel ? <span>By {authorLabel}</span> : null}
+        </div>
+      ) : null}
+
+      {/* Deal location & author line */}
+      {isDeal && (dealLocation || authorLabel) ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-soft)]">
+          {dealLocation ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text)]">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0 text-[var(--brand-accent-text)]"
+              >
+                <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span className="break-words">{dealLocation}</span>
+            </span>
+          ) : null}
+          {authorLabel ? <span>Shared by {authorLabel}</span> : null}
+        </div>
+      ) : null}
+
+      {/* Event author footnote */}
+      {isEvent && authorLabel ? (
+        <p className="mt-2.5 text-[13px] text-[var(--text-soft)]">
+          Posted by {authorLabel}
         </p>
       ) : null}
 
-      {/* Lost / Found details */}
-      {post.type === "lost" && (post.whereSpot || post.lostDate || post.whereCampusId) ? (
-        <p className="mt-2 text-[12px] text-[var(--text-soft)]">
-          {[
-            post.whereCampusId ? getCampusDisplay(post.whereCampusId).label : null,
-            post.whereSpot,
-            post.lostDate,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      ) : null}
-
-      {/* Deal "Where" location */}
-      {post.type === "deal" && (post.whereSpot || post.whereCampusId) ? (
-        <p className="mt-2 text-[12px] text-[var(--text-soft)]">
-          {[
-            post.whereCampusId ? getCampusDisplay(post.whereCampusId).label : null,
-            post.whereSpot,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+      {/* Discussion quiet affordance (no fake reply count) */}
+      {post.type === "other" && !isPreview ? (
+        <p className="mt-2.5 text-[13px] font-medium text-[var(--brand-primary)]">
+          View discussion →
         </p>
       ) : null}
 
       {/* Photo placeholder for guests (layout does not jump) */}
-      {post.hasPhoto && !isLoggedIn ? (
-        <div
-          className="mt-3 flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--surface-info)] px-3 text-[12px] font-medium text-[var(--text)]"
-        >
-          Log in to view photo
-        </div>
-      ) : null}
+      {post.hasPhoto && !isLoggedIn ? <GuestPhotoPlaceholder /> : null}
 
       {/* Notice verification disclaimer line shown inside composer preview */}
-      {isPreview && post.type === "notice" ? (
-        <p className="mt-2 text-[12px] text-[var(--text-soft)]">
+      {isPreview && isNotice ? (
+        <p className="mt-3 text-[13px] text-[var(--text-soft)]">
           Unverified · confirm with your department
         </p>
       ) : null}
@@ -147,19 +298,23 @@ export function PostCard({
 
   if (isPreview) {
     return (
-      <div className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
-        {content}
+      <div className={`overflow-hidden rounded-[12px] border border-[var(--line)] ${wrapperClasses}`}>
+        {articleContent}
       </div>
     );
   }
 
   return (
-    <div className="hover:bg-[var(--surface-info)]/40">
-      <Link href={`/posts/${post.id}`} className="block">
-        {content}
+    <div className={`transition-colors ${wrapperClasses}`}>
+      <Link
+        href={`/posts/${post.id}`}
+        className="block transition-colors hover:bg-[var(--surface-info)]/40 focus-visible:outline-offset-[-2px]"
+      >
+        {articleContent}
       </Link>
-      {post.type === "notice" ? (
-        <div className="px-4 pb-3">
+
+      {isNotice ? (
+        <div className="px-4 pb-4 sm:px-5">
           <NoticeVoteBar
             postId={post.id}
             authorId={post.authorId}
@@ -172,12 +327,13 @@ export function PostCard({
           />
         </div>
       ) : null}
+
       {post.lostContact && !isLoggedIn && onGuestPrompt ? (
-        <div className="px-4 pb-3">
+        <div className="px-4 pb-4 sm:px-5">
           <button
             type="button"
             onClick={() => onGuestPrompt("view contact")}
-            className="inline-flex min-h-[44px] cursor-pointer items-center text-[12px] font-medium text-[var(--brand-primary)] underline"
+            className="inline-flex min-h-[44px] cursor-pointer items-center text-[13px] font-medium text-[var(--brand-primary)] underline"
           >
             Log in to see contact details
           </button>

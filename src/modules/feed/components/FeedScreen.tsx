@@ -72,11 +72,12 @@ function mergeUniquePosts(
 }
 
 /**
- * Feed screen (Phase 2 data layer):
+ * Campus-editorial Feed screen (Phase 3):
  * - Always opens on "All" (never remembers the last tab)
  * - Strictly newest-first DB order (created_at DESC, id DESC) — no client shuffling
  * - Keyset cursor pagination + server-side campus/faculty/department/search filters
- * - Today bar counts only (fares removed); presentation redesign happens in Phase 3
+ * - Aligned campus filter bar + New post CTA; readable 680px editorial column on desktop
+ * - Compact summary strip shows notice/event counts only when > 0 (no fares)
  */
 export function FeedScreen({
   serverPosts,
@@ -275,96 +276,112 @@ export function FeedScreen({
   ]);
 
   const hasActiveFilter = Boolean(facultyFilterId || deptFilterId || searchQuery.trim());
+  const summaryParts = [
+    todayCounts.notices > 0
+      ? `${todayCounts.notices} ${todayCounts.notices === 1 ? "notice" : "notices"}`
+      : null,
+    todayCounts.events > 0
+      ? `${todayCounts.events} ${todayCounts.events === 1 ? "event" : "events"}`
+      : null,
+  ].filter(Boolean);
+
+  const newPostButton =
+    isLoggedIn || !isSupabaseReady ? (
+      <Link
+        href="/new-post"
+        className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+      >
+        New post
+      </Link>
+    ) : (
+      <button
+        type="button"
+        onClick={() => openLoginPrompt("post")}
+        className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+      >
+        New post
+      </button>
+    );
 
   return (
-    <div>
-      {/* One-line Today bar (fares removed; refined layout in Phase 3) */}
-      {todayCounts.notices > 0 || todayCounts.events > 0 ? (
-        <div className="flex items-center justify-between gap-2 bg-[var(--surface-info)] px-4 py-2 text-[12px] text-[var(--text)]">
-          <span>
-            {[
-              todayCounts.notices > 0
-                ? `${todayCounts.notices} ${todayCounts.notices === 1 ? "notice" : "notices"}`
-                : null,
-              todayCounts.events > 0
-                ? `${todayCounts.events} ${todayCounts.events === 1 ? "event" : "events"}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </div>
-      ) : null}
-
-      {/* Campus tabs + Filter icon */}
-      <div className="flex items-center border-b border-[var(--line)]">
-        <div
-          role="tablist"
-          aria-label="Filter feed by campus"
-          className="flex flex-1 overflow-x-auto px-2"
-        >
-          {tabs.map((tab) => {
-            const isActive = effectiveTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative min-h-[44px] shrink-0 cursor-pointer px-3 text-[15px] transition-colors ${
-                  isActive
-                    ? "font-semibold text-[var(--brand-accent-text)]"
-                    : "text-[var(--text-soft)] hover:text-[var(--text)]"
-                }`}
-              >
-                {tab.label}
-                {isActive ? (
-                  <span
-                    className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-[2px] bg-[var(--brand-accent)]"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          aria-label="Filter by faculty or department"
-          aria-expanded={filterOpen}
-          onClick={() => setFilterOpen((prev) => !prev)}
-          className={`flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border-l border-[var(--line)] ${
-            hasActiveFilter
-              ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-              : "text-[var(--text-soft)] hover:text-[var(--text)]"
-          }`}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <div className="mx-auto w-full max-w-[680px]">
+      {/* Aligned campus filter bar + desktop New post button */}
+      <div className="border-b border-[var(--line)] bg-[var(--bg)]">
+        <div className="flex items-center gap-1 px-2 sm:px-4">
+          <div
+            role="tablist"
+            aria-label="Filter feed by campus"
+            className="flex min-w-0 flex-1 overflow-x-auto"
           >
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="7" y1="12" x2="17" y2="12" />
-            <line x1="10" y1="18" x2="14" y2="18" />
-          </svg>
-        </button>
+            {tabs.map((tab) => {
+              const isActive = effectiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative min-h-[44px] shrink-0 cursor-pointer px-3 text-[14px] transition-colors sm:px-3.5 ${
+                    isActive
+                      ? "font-semibold text-[var(--brand-accent-text)]"
+                      : "text-[var(--text-soft)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  {tab.label}
+                  {isActive ? (
+                    <span
+                      className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-[2px] bg-[var(--brand-accent)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Filter by faculty or department"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((prev) => !prev)}
+            className={`flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-colors ${
+              hasActiveFilter
+                ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                : "text-[var(--text-soft)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
+            }`}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+              <line x1="10" y1="18" x2="14" y2="18" />
+            </svg>
+          </button>
+
+          {/* On tablet/desktop, keep Post CTA aligned right beside campus filters */}
+          <div className="hidden shrink-0 pl-1 sm:block">{newPostButton}</div>
+        </div>
       </div>
 
       {/* Expandable faculty/department search filter panel */}
       {filterOpen ? (
-        <div className="space-y-3 border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3">
+        <div className="space-y-3 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-4 sm:px-5">
           <div>
-            <label htmlFor="feed-search" className="block text-[12px] font-medium text-[var(--text)]">
-              Search posts, venue, or department
+            <label
+              htmlFor="feed-search"
+              className="block text-[13px] font-medium text-[var(--text)]"
+            >
+              Search posts, venue, or spot
             </label>
             <input
               id="feed-search"
@@ -372,20 +389,23 @@ export function FeedScreen({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="e.g. CSC 201, shuttle, Hall B"
-              className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px] text-[var(--text)]"
+              className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[16px] text-[var(--text)]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="feed-filter-faculty" className="block text-[12px] font-medium text-[var(--text)]">
+              <label
+                htmlFor="feed-filter-faculty"
+                className="block text-[13px] font-medium text-[var(--text)]"
+              >
                 Faculty
               </label>
               <select
                 id="feed-filter-faculty"
                 value={facultyFilterId}
                 onChange={(e) => setFacultyFilterId(e.target.value)}
-                className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px] text-[var(--text)]"
+                className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[16px] text-[var(--text)]"
               >
                 <option value="">All faculties</option>
                 {faculties.map((f) => (
@@ -396,14 +416,17 @@ export function FeedScreen({
               </select>
             </div>
             <div>
-              <label htmlFor="feed-filter-dept" className="block text-[12px] font-medium text-[var(--text)]">
+              <label
+                htmlFor="feed-filter-dept"
+                className="block text-[13px] font-medium text-[var(--text)]"
+              >
                 Department
               </label>
               <select
                 id="feed-filter-dept"
                 value={deptFilterId}
                 onChange={(e) => setDeptFilterId(e.target.value)}
-                className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px] text-[var(--text)]"
+                className="mt-1 block min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[16px] text-[var(--text)]"
               >
                 <option value="">All departments</option>
                 {departments.map((d) => (
@@ -423,7 +446,7 @@ export function FeedScreen({
                 setDeptFilterId("");
                 setSearchQuery("");
               }}
-              className="min-h-[44px] cursor-pointer text-[12px] font-medium text-[var(--brand-primary)] underline"
+              className="min-h-[44px] cursor-pointer text-[13px] font-medium text-[var(--brand-primary)] underline"
             >
               Clear filters
             </button>
@@ -431,41 +454,50 @@ export function FeedScreen({
         </div>
       ) : null}
 
-      {/* Compact New Post action bar */}
-      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-2.5">
-        <span className="text-[12px] text-[var(--text-soft)]">
-          {!isSupabaseReady
-            ? "Preview mode (sample posts)"
-            : isLoggedIn
-              ? "Signed in"
-              : "Reading as guest"}
-        </span>
-        {isLoggedIn || !isSupabaseReady ? (
-          <Link
-            href="/new-post"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white hover:bg-[var(--brand-primary-hover)]"
-          >
-            New post
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => openLoginPrompt("post")}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white hover:bg-[var(--brand-primary-hover)]"
-          >
-            New post
-          </button>
-        )}
-      </div>
+      {/* Compact summary (counts only when > 0, no fares) + mobile New post CTA */}
+      {summaryParts.length > 0 || !isSupabaseReady ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 sm:px-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--text-soft)]">
+            {summaryParts.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--text)]">
+                <span
+                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand-accent)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {summaryParts.join(" · ")}
+                  {isSupabaseReady && hasMore ? " (loaded)" : " in last 24h"}
+                </span>
+              </span>
+            ) : null}
+            {!isSupabaseReady ? (
+              <span className="text-[12px] text-[var(--text-soft)]">
+                Preview mode (sample posts)
+              </span>
+            ) : null}
+          </div>
+          <div className="sm:hidden">{newPostButton}</div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-end border-b border-[var(--line)] px-4 py-2 sm:hidden">
+          {newPostButton}
+        </div>
+      )}
 
       {loadError ? (
-        <p role="alert" className="border-b border-[var(--line)] bg-[var(--surface-notice)] px-4 py-2.5 text-[13px] text-[var(--status-urgent)]">
+        <p
+          role="alert"
+          className="border-b border-[var(--line)] bg-[var(--surface-notice)] px-4 py-3 text-[14px] text-[var(--status-urgent)] sm:px-5"
+        >
           {loadError}
         </p>
       ) : null}
 
       {isFilterLoading ? (
-        <p role="status" className="px-4 py-4 text-[14px] text-[var(--text-soft)]">
+        <p
+          role="status"
+          className="px-4 py-6 text-[14px] text-[var(--text-soft)] sm:px-5"
+        >
           Loading posts...
         </p>
       ) : effectiveTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
@@ -475,7 +507,7 @@ export function FeedScreen({
           action={
             <Link
               href="/notifications"
-              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white hover:bg-[var(--brand-primary-hover)]"
             >
               Choose what to follow
             </Link>
@@ -492,9 +524,9 @@ export function FeedScreen({
         />
       ) : (
         <>
-          <ul className="divide-y divide-[var(--line)]">
+          <ul className="divide-y divide-[var(--line)] border-b border-[var(--line)]">
             {visiblePosts.map((post) => (
-              <li key={post.id}>
+              <li key={post.id} className="min-w-0">
                 <PostCard
                   post={post}
                   isLoggedIn={isLoggedIn}
@@ -506,7 +538,7 @@ export function FeedScreen({
           </ul>
 
           {isSupabaseReady && hasMore ? (
-            <div className="border-t border-[var(--line)] px-4 py-4 text-center">
+            <div className="px-4 py-5 text-center sm:px-5">
               <button
                 type="button"
                 disabled={isLoadingMore}
