@@ -133,7 +133,7 @@ export function ReportQueueList({
 
                 {/* Individual reports preserved under this target */}
                 <div className="space-y-2">
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+                  <h3 className="text-[13px] font-semibold text-[var(--text)]">
                     Individual reports ({item.individualReports.length})
                   </h3>
                   <ul className="divide-y divide-[var(--line)] rounded-[6px] border border-[var(--line)]">
@@ -161,7 +161,7 @@ export function ReportQueueList({
                 {/* Previous moderation actions on this target */}
                 {item.previousActions.length > 0 ? (
                   <div className="space-y-1.5">
-                    <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+                    <h3 className="text-[13px] font-semibold text-[var(--text)]">
                       Previous moderation actions
                     </h3>
                     <ul className="space-y-1 rounded-[6px] bg-[var(--surface-info)] px-3 py-2 text-[12px] text-[var(--text-soft)]">

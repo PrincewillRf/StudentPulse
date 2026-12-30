@@ -552,7 +552,7 @@ export function ProfileScreen({
                   type="button"
                   disabled={isSaving}
                   onClick={cancelEditProfile}
-                  className="min-h-[36px] cursor-pointer px-2 text-[13px] font-medium text-[var(--text-soft)] hover:text-[var(--text)]"
+                  className="min-h-[44px] cursor-pointer px-2 text-[13px] font-medium text-[var(--text-soft)] hover:text-[var(--text)]"
                 >
                   Cancel
                 </button>
@@ -705,7 +705,7 @@ export function ProfileScreen({
                       <button
                         type="button"
                         onClick={() => setMatricNumber("")}
-                        className="min-h-[36px] cursor-pointer px-1 font-medium text-[var(--brand-primary)] underline"
+                        className="min-h-[44px] cursor-pointer px-1 font-medium text-[var(--brand-primary)] underline"
                       >
                         Remove matric number
                       </button>
@@ -830,7 +830,7 @@ export function ProfileScreen({
                   </p>
                   <Link
                     href="/forgot-password"
-                    className="inline-flex min-h-[40px] items-center text-[14px] font-medium text-[var(--brand-primary)] underline"
+                    className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--brand-primary)] underline"
                   >
                     Reset password
                   </Link>
@@ -848,7 +848,7 @@ export function ProfileScreen({
                 ) : null}
 
                 {/* Danger Zone — tucked inside Account settings */}
-                <div className="space-y-2 rounded-[10px] border border-[var(--status-urgent)]/40 bg-[#fdeceb]/40 p-4">
+                <div className="space-y-2 rounded-[10px] border border-[var(--status-urgent)]/40 bg-[var(--surface-urgent)]/50 p-4">
                   <h3 className="text-[14px] font-semibold text-[var(--status-urgent)]">
                     Danger Zone
                   </h3>
@@ -864,7 +864,7 @@ export function ProfileScreen({
                       setDeletePassword("");
                       setConfirmDeleteOpen(true);
                     }}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--status-urgent)] px-4 text-[14px] font-medium text-[var(--status-urgent)] hover:bg-[#fdeceb]"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--status-urgent)] bg-[var(--bg)] px-4 text-[14px] font-medium text-[var(--status-urgent)] hover:bg-[var(--surface-urgent)]"
                   >
                     Delete account
                   </button>
@@ -980,7 +980,7 @@ export function ProfileScreen({
             {deleteError ? (
               <p
                 role="alert"
-                className="rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[13px] text-[var(--status-urgent)]"
+                className="rounded-[8px] bg-[var(--surface-urgent)] px-3 py-2 text-[13px] font-medium text-[var(--status-urgent)]"
               >
                 {deleteError}
               </p>

@@ -112,12 +112,12 @@ export function PostCard({
 
   const wrapperClasses = isNotice
     ? disputed
-      ? "border-l-[3px] border-l-[var(--status-pending)] bg-[#fffbf2]"
+      ? "border-l-[3px] border-l-[var(--status-pending)] bg-[var(--surface-pending-soft)]"
       : "border-l-[3px] border-l-[var(--status-urgent)] bg-[var(--surface-notice)]"
     : isLost
       ? isFound
         ? "border-l-[3px] border-l-[var(--brand-accent)] bg-[var(--bg)]"
-        : "border-l-[3px] border-l-[#c98a12] bg-[var(--bg)]"
+        : "border-l-[3px] border-l-[var(--campus-presco)] bg-[var(--bg)]"
       : "bg-[var(--bg)]";
 
   const articleContent = (
@@ -146,7 +146,7 @@ export function PostCard({
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span
-              className={`shrink-0 text-[12px] font-semibold uppercase tracking-[0.04em] ${
+              className={`shrink-0 text-[13px] font-semibold ${
                 isNotice
                   ? disputed
                     ? "text-[var(--status-pending)]"
@@ -194,7 +194,7 @@ export function PostCard({
 
       {/* Event detail bulletin strip */}
       {isEvent && eventSummary ? (
-        <div className="mt-3 flex items-start gap-2 rounded-r-[8px] border-l-[3px] border-l-[var(--brand-primary)] bg-[var(--surface-muted)] px-3 py-2 text-[13px] text-[var(--text)]">
+        <div className="mt-3 flex items-start gap-2 rounded-[8px] border border-[var(--line)] bg-[var(--surface-info)] px-3 py-2 text-[13px] font-medium text-[var(--text)]">
           <svg
             width="16"
             height="16"

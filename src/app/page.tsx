@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
-import { LoadingState } from "@/modules/core/components/StateViews";
+import { FeedSkeleton } from "@/modules/core/components/StateViews";
 import {
   fetchActiveDepartments,
   fetchActiveFaculties,
@@ -37,7 +37,7 @@ async function FeedContent() {
 export default function FeedPage() {
   return (
     <AppShell>
-      <Suspense fallback={<LoadingState label="Loading feed..." />}>
+      <Suspense fallback={<FeedSkeleton />}>
         <FeedContent />
       </Suspense>
     </AppShell>

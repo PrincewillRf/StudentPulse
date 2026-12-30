@@ -6,15 +6,18 @@
  * System fonts only (serif is reserved for the StudentPulse wordmark).
  */
 :root {
-  /* Core surfaces and text */
+  /* Core surfaces and text (high-contrast for bright Nigerian daylight) */
   --bg: #ffffff;
-  --surface-muted: #f6f7fa;
+  --surface-muted: #f4f6f9;
   --surface-info: #eef0f7;
   --surface-notice: #fdf6f5;
-  --line: #e2e5ec;
-  --line-strong: #c9cfd9;
+  --surface-pending: #fff6e6;
+  --surface-pending-soft: #fffbf2;
+  --surface-urgent: #fdeceb;
+  --line: #d7dce5;
+  --line-strong: #8891a2;
   --text: #161922;
-  --text-soft: #525968;
+  --text-soft: #4a5262;
 
   /* Refined brand colours (independent student campus-editorial palette) */
   --brand-primary: #262c6b;
@@ -25,7 +28,7 @@
 
   /* Status colours (same everywhere; always paired with words) */
   --status-verified: #1b5e4a;
-  --status-pending: #8a5300;
+  --status-pending: #854d00;
   --status-resolved: #262c6b;
   --status-urgent: #a8241c;
 
@@ -54,6 +57,8 @@
   --color-accent-text: var(--brand-accent-text);
   --color-info: var(--surface-info);
   --color-notice-surface: var(--surface-notice);
+  --color-pending-surface: var(--surface-pending);
+  --color-urgent-surface: var(--surface-urgent);
   --color-notice: var(--status-urgent);
   --font-sans: var(--font-system-sans);
   --font-serif: var(--font-wordmark-serif);
@@ -65,8 +70,25 @@ body {
   color: var(--text);
   font-family: var(--font-system-sans);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Flat, GPU-light skeleton block (no gradients, battery-friendly on low-end Android). */
+@keyframes sp-skeleton-fade {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sp-skeleton {
+  background-color: var(--surface-info);
+  border-radius: 6px;
+  animation: sp-skeleton-fade 1.6s ease-in-out infinite;
 }
 
 /* Visible keyboard focus ring on every background. */
@@ -89,5 +111,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .sp-skeleton {
+    animation: none;
+    opacity: 1;
   }
 }

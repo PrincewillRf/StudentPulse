@@ -89,20 +89,24 @@ export function PlacesDirectory({
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search place name or spot..."
+          placeholder="Search hostel, food spot, print shop..."
           aria-label="Search places"
-          className="block min-h-[44px] w-full rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px] text-[var(--text)]"
+          className="block min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[16px] text-[var(--text)]"
         />
 
-        {/* Campus chips */}
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by campus">
+        {/* Campus chips — single horizontal row on 360px phones so listings stay visible */}
+        <div
+          className="flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap"
+          role="group"
+          aria-label="Filter by campus"
+        >
           <button
             type="button"
             onClick={() => setCampusId("all")}
-            className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+            className={`min-h-[44px] shrink-0 cursor-pointer rounded-[8px] border px-3 text-[13px] font-medium ${
               campusId === "all"
-                ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
-                : "border-[var(--line)] text-[var(--text-soft)]"
+                ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                : "border-[var(--line-strong)]/60 bg-[var(--bg)] text-[var(--text-soft)] hover:text-[var(--text)]"
             }`}
           >
             All campuses
@@ -114,10 +118,10 @@ export function PlacesDirectory({
                 key={c.id}
                 type="button"
                 onClick={() => setCampusId(c.id)}
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] ${
+                className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium ${
                   active
-                    ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
-                    : "border-[var(--line)] text-[var(--text-soft)]"
+                    ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                    : "border-[var(--line-strong)]/60 bg-[var(--bg)] text-[var(--text-soft)] hover:text-[var(--text)]"
                 }`}
               >
                 <span
@@ -194,11 +198,27 @@ export function PlacesDirectory({
       {/* Directory list */}
       {filtered.length === 0 ? (
         <EmptyState
-          title="No places match those filters"
-          description="Try clearing a filter or add the first place for this campus."
+          title="No matching spots listed"
+          description="Clear a filter above or add a hostel, food spot, print shop, or pharmacy students use around this campus."
+          action={
+            campusId !== "all" || locationType !== "all" || category !== "all" || searchQuery.trim() ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCampusId("all");
+                  setLocationType("all");
+                  setCategory("all");
+                  setSearchQuery("");
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-4 text-[14px] font-medium text-[var(--text)] hover:bg-[var(--surface-info)]"
+              >
+                Clear filters
+              </button>
+            ) : undefined
+          }
         />
       ) : (
-        <ul className="grid grid-cols-1 divide-y divide-[var(--line)] md:grid-cols-2 md:gap-3 md:divide-y-0 md:p-6">
+        <ul className="grid grid-cols-1 divide-y divide-[var(--line)] border-b border-[var(--line)] md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-b-0 md:p-6">
           {filtered.map((place) => {
             const campus = CAMPUS_MAP.get(place.campusId);
             const conf = getPlaceConfirmationLabel(place, renderedAtMs);
@@ -213,7 +233,7 @@ export function PlacesDirectory({
               <li key={place.id}>
                 <Link
                   href={`/places/${place.id}`}
-                  className="flex h-full flex-col justify-between gap-2 px-4 py-3.5 hover:bg-[var(--surface-info)]/40 md:rounded-[10px] md:border md:border-[var(--line)] md:p-4"
+                  className="flex h-full flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[var(--surface-info)]/50 md:rounded-[10px] md:border md:border-[var(--line-strong)]/60 md:bg-[var(--bg)] md:p-4"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

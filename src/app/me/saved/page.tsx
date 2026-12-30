@@ -30,7 +30,7 @@ async function SavedContent() {
       <div className="border-b border-[var(--line)] px-4 py-3 md:px-6">
         <Link
           href="/me"
-          className="inline-flex min-h-[32px] items-center text-[13px] text-[var(--brand-primary)] underline"
+          className="inline-flex min-h-[44px] items-center text-[13px] font-medium text-[var(--brand-primary)] underline"
         >
           ← Back to Me
         </Link>

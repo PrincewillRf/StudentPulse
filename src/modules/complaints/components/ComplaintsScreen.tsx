@@ -307,7 +307,7 @@ export function ComplaintsScreen({
           className={`mx-4 mt-4 rounded-[8px] px-3 py-2 text-[13px] md:mx-6 ${
             feedback.kind === "ok"
               ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-              : "bg-[#fdeceb] text-[var(--status-urgent)]"
+              : "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
           }`}
         >
           {feedback.text}
@@ -415,12 +415,12 @@ export function ComplaintsScreen({
       {/* General tab */}
       {activeTab === "general" ? (
         <div className="space-y-4 px-4 py-4 md:px-6">
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <select
               aria-label="Filter complaints by campus"
               value={campusFilter}
               onChange={(e) => setCampusFilter(e.target.value)}
-              className="min-h-[44px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
+              className="min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[14px] text-[var(--text)] sm:w-auto"
             >
               <option value="all">All campuses</option>
               {CAMPUSES.map((c) => (
@@ -433,7 +433,7 @@ export function ComplaintsScreen({
               aria-label="Filter complaints by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as ComplaintCategory | "all")}
-              className="min-h-[44px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
+              className="min-h-[44px] w-full rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[14px] text-[var(--text)] sm:w-auto"
             >
               <option value="all">All categories</option>
               {COMPLAINT_CATEGORIES.map((cat) => (
@@ -446,15 +446,15 @@ export function ComplaintsScreen({
 
           {filteredGeneral.length === 0 ? (
             <EmptyState
-              title="No complaints posted yet"
-              description="Share a transport, hostel, or facilities issue so others can +1 it."
+              title="No complaints in this view"
+              description="Raise a hostel, water, lighting, or shuttle issue so other students can add +1 support."
             />
           ) : (
             <ul className="space-y-3">
               {filteredGeneral.map((item) => {
                 const campus = CAMPUS_MAP.get(item.campusId);
                 return (
-                  <li key={item.id} className="rounded-[10px] border border-[var(--line)] p-4">
+                  <li key={item.id} className="rounded-[10px] border border-[var(--line-strong)]/60 bg-[var(--bg)] p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--text-soft)]">
@@ -534,14 +534,15 @@ export function ComplaintsScreen({
                         disabled={busyId === `plus-${item.id}`}
                         onClick={() => handleTogglePlusone(item)}
                         aria-pressed={item.hasMyPlusone}
-                        className={`flex min-h-[48px] min-w-[56px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-[13px] font-semibold tabular-nums transition-colors ${
+                        aria-label={`${item.hasMyPlusone ? "Remove +1 support" : "Add +1 support"} (${item.plusoneCount} supporters)`}
+                        className={`flex min-h-[56px] min-w-[60px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-[14px] font-bold tabular-nums transition-colors disabled:opacity-60 ${
                           item.hasMyPlusone
                             ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-                            : "border-[var(--line)] text-[var(--text)] hover:bg-[var(--surface-info)]"
+                            : "border-[var(--line-strong)] bg-[var(--surface-muted)] text-[var(--text)] hover:border-[var(--brand-accent)] hover:bg-[var(--brand-accent-tint)]"
                         }`}
                       >
                         <span>+1</span>
-                        <span className="text-[12px] font-normal">{item.plusoneCount}</span>
+                        <span className="text-[12px] font-semibold">{item.plusoneCount}</span>
                       </button>
                     </div>
                   </li>

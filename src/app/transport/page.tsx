@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/modules/core/components/AppShell";
-import { LoadingState } from "@/modules/core/components/StateViews";
+import { TransportSkeleton } from "@/modules/core/components/StateViews";
 import {
   fetchFareBoardSummaries,
   fetchTransportRoutes,
@@ -22,7 +22,7 @@ async function TransportContent() {
 export default function TransportPage() {
   return (
     <AppShell>
-      <Suspense fallback={<LoadingState label="Loading fares..." />}>
+      <Suspense fallback={<TransportSkeleton />}>
         <TransportContent />
       </Suspense>
     </AppShell>

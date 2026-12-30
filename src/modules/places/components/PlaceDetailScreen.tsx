@@ -298,7 +298,7 @@ export function PlaceDetailScreen({
             className={`rounded-[8px] px-3 py-2 text-[13px] ${
               feedback.kind === "ok"
                 ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-                : "bg-[#fdeceb] text-[var(--status-urgent)]"
+                : "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
             }`}
           >
             {feedback.text}

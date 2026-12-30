@@ -146,7 +146,7 @@ export function NotificationsScreen({
           <button
             type="button"
             onClick={handleMarkAllRead}
-            className="min-h-[40px] cursor-pointer rounded-[8px] border border-[var(--line)] px-3 text-[13px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
+            className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--line-strong)] px-3 text-[13px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
           >
             Mark all read ({unreadCount})
           </button>
@@ -190,7 +190,7 @@ export function NotificationsScreen({
       </div>
 
       {feedback ? (
-        <p role="alert" className="mx-4 mt-4 rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[13px] text-[var(--status-urgent)] md:mx-6">
+        <p role="alert" className="mx-4 mt-4 rounded-[8px] bg-[var(--surface-urgent)] px-3 py-2 text-[13px] font-medium text-[var(--status-urgent)] md:mx-6">
           {feedback}
         </p>
       ) : null}
@@ -225,7 +225,7 @@ export function NotificationsScreen({
                         <button
                           type="button"
                           onClick={() => handleMarkRead(n.id)}
-                          className="min-h-[36px] shrink-0 cursor-pointer rounded-[6px] border border-[var(--line)] bg-[var(--bg)] px-2.5 text-[12px] font-medium text-[var(--brand-primary)]"
+                          className="min-h-[44px] shrink-0 cursor-pointer rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[12px] font-medium text-[var(--brand-primary)]"
                         >
                           Mark read
                         </button>
@@ -258,7 +258,7 @@ export function NotificationsScreen({
                       type="button"
                       disabled={busyId === `campus-${c.id}`}
                       onClick={() => handleToggle("campus", c.id, c.label)}
-                      className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] ${
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] ${
                         active
                           ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
                           : "border-[var(--line)] text-[var(--text-soft)]"
@@ -289,7 +289,7 @@ export function NotificationsScreen({
                       type="button"
                       disabled={busyId === `level-${id}`}
                       onClick={() => handleToggle("level", id, `${lvl}L`)}
-                      className={`min-h-[40px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+                      className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
                         active
                           ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
                           : "border-[var(--line)] text-[var(--text-soft)]"
@@ -315,7 +315,7 @@ export function NotificationsScreen({
                         type="button"
                         disabled={busyId === `department-${d.id}`}
                         onClick={() => handleToggle("department", d.id, d.name)}
-                        className={`min-h-[40px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+                        className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
                           active
                             ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
                             : "border-[var(--line)] text-[var(--text-soft)]"
@@ -351,7 +351,7 @@ export function NotificationsScreen({
                       <button
                         type="button"
                         onClick={() => handleToggle(f.targetType, f.targetId, f.label)}
-                        className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--line)] px-3 text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
+                        className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--line-strong)] px-3 text-[12px] font-medium text-[var(--text-soft)] hover:text-[var(--text)]"
                       >
                         Unfollow
                       </button>

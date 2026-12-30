@@ -186,7 +186,7 @@ export function AdminScreen({
       <div className="px-4 py-12 text-center">
         <div
           role="alert"
-          className="mx-auto max-w-lg rounded-[12px] border border-[var(--status-urgent)]/40 bg-[#fdeceb]/50 p-6"
+          className="mx-auto max-w-lg rounded-[12px] border border-[var(--status-urgent)]/40 bg-[var(--surface-urgent)]/60 p-6"
         >
           <p className="text-[16px] font-semibold text-[var(--status-urgent)]">
             {FROZEN_ADMIN_CONSOLE_MESSAGE}
@@ -444,7 +444,7 @@ export function AdminScreen({
             <button
               type="button"
               onClick={() => setTab("request")}
-              className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--brand-accent)] bg-[var(--bg)] px-3 text-[12px] font-medium text-[var(--brand-accent-text)]"
+              className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--brand-accent)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-accent-text)]"
             >
               Open actions
             </button>
@@ -647,7 +647,7 @@ export function AdminScreen({
                       <button
                         type="button"
                         onClick={() => setTab("queue")}
-                        className="min-h-[40px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
+                        className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
                       >
                         Go to Queue
                       </button>
@@ -655,7 +655,7 @@ export function AdminScreen({
                       <button
                         type="button"
                         onClick={() => setTab("names")}
-                        className="min-h-[40px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
+                        className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--brand-primary)]"
                       >
                         Go to Names
                       </button>
@@ -745,7 +745,7 @@ export function AdminScreen({
                     role={resetFeedback.kind === "error" ? "alert" : "status"}
                     className={`rounded-[8px] px-3 py-2 text-[13px] ${
                       resetFeedback.kind === "error"
-                        ? "bg-[#fdeceb] text-[var(--status-urgent)]"
+                        ? "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
                         : "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
                     }`}
                   >

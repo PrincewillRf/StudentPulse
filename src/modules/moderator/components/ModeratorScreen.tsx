@@ -737,7 +737,7 @@ export function ModeratorScreen({
           className={`mx-4 mt-4 rounded-[8px] px-3 py-2 text-[13px] md:mx-6 ${
             feedback.kind === "ok"
               ? "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
-              : "bg-[#fdeceb] text-[var(--status-urgent)]"
+              : "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
           }`}
         >
           {feedback.text}
@@ -924,7 +924,7 @@ export function ModeratorScreen({
                     <button
                       type="button"
                       onClick={() => setFreezeConfirmAdmin(selectedAdmin)}
-                      className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--status-urgent)] px-3 text-[13px] font-medium text-[var(--status-urgent)] hover:bg-[#fdeceb]"
+                      className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--status-urgent)] px-3 text-[13px] font-medium text-[var(--status-urgent)] hover:bg-[var(--surface-urgent)]"
                     >
                       {selectedAdmin.isFrozen ? "Unfreeze admin" : "Freeze admin"}
                     </button>
@@ -1285,10 +1285,10 @@ export function ModeratorScreen({
                         Before &amp; after state
                       </summary>
                       <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-                        <pre className="overflow-x-auto rounded-[6px] bg-[var(--surface-info)]/60 p-2 text-[11px]">
+                        <pre className="overflow-x-auto rounded-[6px] bg-[var(--surface-info)]/60 p-2 text-[12px]">
                           {JSON.stringify(row.beforeState, null, 2)}
                         </pre>
-                        <pre className="overflow-x-auto rounded-[6px] bg-[var(--surface-info)]/60 p-2 text-[11px]">
+                        <pre className="overflow-x-auto rounded-[6px] bg-[var(--surface-info)]/60 p-2 text-[12px]">
                           {JSON.stringify(row.afterState, null, 2)}
                         </pre>
                       </div>
@@ -1423,7 +1423,7 @@ export function ModeratorScreen({
                             setAnonComplaintId(c.complaintId);
                             setAnonResult(null);
                           }}
-                          className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--line)] px-2.5 text-[12px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
+                          className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--line-strong)] px-3 text-[12px] font-medium text-[var(--brand-primary)] hover:bg-[var(--surface-info)]"
                         >
                           Use ID for lookup
                         </button>

@@ -13,7 +13,7 @@ import {
 import { io } from "next/cache";
 import { CAMPUSES, DEFAULT_FEED_TAB, isSupabaseConfigured } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
-import { EmptyState } from "@/modules/core/components/StateViews";
+import { EmptyState, ErrorState } from "@/modules/core/components/StateViews";
 import { hasAnyFeedFollows, matchesForYouPost } from "@/modules/follow/follow-utils";
 import type { FollowLookupSets } from "@/modules/follow/types";
 import { loadPreviewProfile } from "@/modules/profiles/public-preview";
@@ -530,41 +530,75 @@ export function FeedScreen({
       )}
 
       {loadError ? (
-        <p
-          role="alert"
-          className="border-b border-[var(--line)] bg-[var(--surface-notice)] px-4 py-3 text-[14px] text-[var(--status-urgent)] sm:px-5"
-        >
-          {loadError}
-        </p>
+        <ErrorState
+          title="Could not load updates"
+          message={`${loadError} Check your connection and try again.`}
+          onRetry={() => {
+            if (!isDefaultQuery) {
+              setErrorState(null);
+              setSearchQuery((prev) => prev);
+            } else {
+              window.location.reload();
+            }
+          }}
+        />
       ) : null}
 
       {isFilterLoading ? (
-        <p
+        <div
           role="status"
-          className="px-4 py-6 text-[14px] text-[var(--text-soft)] sm:px-5"
+          aria-live="polite"
+          className="divide-y divide-[var(--line)] border-b border-[var(--line)]"
         >
-          Loading posts...
-        </p>
+          <span className="sr-only">Loading matching posts...</span>
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="space-y-3 px-4 py-4 sm:px-5 sm:py-5" aria-hidden="true">
+              <div className="flex items-center justify-between gap-2">
+                <div className="sp-skeleton h-3.5 w-28" />
+                <div className="sp-skeleton h-3.5 w-10" />
+              </div>
+              <div className="space-y-2">
+                <div className="sp-skeleton h-4 w-full" />
+                <div className="sp-skeleton h-4 w-4/5" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : effectiveTab === "for-you" && !hasAnyFeedFollows(followSets) ? (
         <EmptyState
-          title="Personalize your For you tab"
-          description="Follow campuses, departments, levels, places, and posts to see matching updates here."
+          title="Set up your For you feed"
+          description="Follow Permsite, Ishieke, Presco, or CAS — plus your department and level — to see only relevant updates here."
           action={
             <Link
               href="/notifications"
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium text-white hover:bg-[var(--brand-primary-hover)]"
             >
-              Choose what to follow
+              Follow campuses &amp; departments
             </Link>
           }
         />
       ) : visiblePosts.length === 0 ? (
         <EmptyState
-          title="No posts match yet"
+          title={hasActiveFilter ? "No matching campus updates" : "Quiet on this campus right now"}
           description={
             hasActiveFilter
-              ? "Try clearing your faculty, department, or search filter."
-              : "Be the first to share an update for this campus."
+              ? "Try clearing your faculty, department, or search term to view recent notices and events."
+              : "Share a lecture notice, event, deal, or lost item for students on this campus."
+          }
+          action={
+            hasActiveFilter ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFacultyFilterId("");
+                  setDeptFilterId("");
+                  setSearchQuery("");
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-4 text-[14px] font-medium text-[var(--text)] hover:bg-[var(--surface-info)]"
+              >
+                Clear filters
+              </button>
+            ) : undefined
           }
         />
       ) : (

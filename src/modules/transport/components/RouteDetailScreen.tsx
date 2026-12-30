@@ -422,9 +422,9 @@ export function RouteDetailScreen({
         {voteFeedback ? (
           <p
             role={voteFeedback.kind === "error" ? "alert" : "status"}
-            className={`rounded-[8px] px-3 py-2 text-[12px] ${
+            className={`rounded-[8px] px-3 py-2 text-[13px] font-medium ${
               voteFeedback.kind === "error"
-                ? "bg-[var(--surface-info)] text-[var(--status-urgent)]"
+                ? "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
                 : "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
             }`}
           >
@@ -447,14 +447,18 @@ export function RouteDetailScreen({
 
         {myVoteToday === null || changesRemaining > 0 ? (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
               {suggestedAmounts.map((amt) => (
                 <button
                   key={amt}
                   type="button"
                   disabled={isVoting}
                   onClick={() => handleCastVote(amt)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-4 text-[15px] font-medium tabular-nums text-[var(--text)] hover:border-[var(--brand-accent)] hover:bg-[var(--brand-accent-tint)] disabled:opacity-60"
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border px-3 text-[15px] font-semibold tabular-nums transition-colors disabled:opacity-60 ${
+                    myVoteToday === amt
+                      ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
+                      : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--brand-accent)] hover:bg-[var(--brand-accent-tint)]"
+                  }`}
                 >
                   {formatNaira(amt)}
                 </button>
@@ -481,7 +485,7 @@ export function RouteDetailScreen({
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
                 placeholder="Other amount (₦)"
-                className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[15px]"
+                className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)] px-3 text-[16px]"
               />
               <button
                 type="submit"
@@ -511,9 +515,9 @@ export function RouteDetailScreen({
           {complaintFeedback ? (
             <p
               role={complaintFeedback.kind === "error" ? "alert" : "status"}
-              className={`rounded-[8px] px-3 py-2 text-[12px] ${
+              className={`rounded-[8px] px-3 py-2 text-[13px] font-medium ${
                 complaintFeedback.kind === "error"
-                  ? "bg-[var(--surface-info)] text-[var(--status-urgent)]"
+                  ? "bg-[var(--surface-urgent)] text-[var(--status-urgent)]"
                   : "bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
               }`}
             >
@@ -601,7 +605,7 @@ export function RouteDetailScreen({
                           setComplaintFeedback({ kind: "error", text: res.message });
                         }
                       }}
-                      className="min-h-[36px] cursor-pointer rounded-[8px] border border-[var(--line)] px-3 text-[12px] font-medium text-[var(--status-urgent)] hover:bg-[var(--surface-info)]"
+                      className="min-h-[44px] cursor-pointer rounded-[8px] border border-[var(--status-urgent)] px-3 text-[13px] font-medium text-[var(--status-urgent)] hover:bg-[var(--surface-urgent)]"
                     >
                       Hide
                     </button>

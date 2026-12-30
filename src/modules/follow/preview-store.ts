@@ -25,8 +25,8 @@ export const SEED_PREVIEW_NOTIFICATIONS: NotificationRecord[] = [
   {
     id: "preview-notif-1",
     kind: "system",
-    title: "Welcome to StudentPulse",
-    body: "Follow campuses, departments, levels, places, and posts to personalize your For you tab.",
+    title: "Pick your campus & department",
+    body: "Follow Permsite, Ishieke, Presco, or CAS plus your department and level to filter your For you feed.",
     linkPath: "/",
     isRead: false,
     createdAt: "2026-12-27T08:00:00Z",

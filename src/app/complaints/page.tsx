@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { AppShell } from "@/modules/core/components/AppShell";
-import { LoadingState } from "@/modules/core/components/StateViews";
+import { ComplaintsSkeleton } from "@/modules/core/components/StateViews";
 import { fetchMyHomeCampusId } from "@/modules/profiles/profiles-service";
 import { fetchFareComplaints } from "@/modules/transport/transport-service";
 import { fetchAdminSessionInfo } from "@/modules/admin/admin-service";
@@ -38,7 +38,7 @@ async function ComplaintsContent() {
 export default function ComplaintsPage() {
   return (
     <AppShell>
-      <Suspense fallback={<LoadingState label="Loading complaints..." />}>
+      <Suspense fallback={<ComplaintsSkeleton />}>
         <ComplaintsContent />
       </Suspense>
     </AppShell>

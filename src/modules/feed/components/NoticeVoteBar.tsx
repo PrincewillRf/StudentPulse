@@ -174,14 +174,14 @@ export function NoticeVoteBar({
         <span>{status.label}</span>
       </p>
 
-      {/* Quiet outline buttons >= 44px tall */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Thumb-friendly outline buttons >= 44px tall */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <button
           type="button"
           disabled={isBusy}
           aria-pressed={summary.myVote === "confirm"}
           onClick={() => handleVote("confirm")}
-          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
+          className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-semibold tabular-nums transition-colors disabled:opacity-60 ${
             summary.myVote === "confirm"
               ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] text-[var(--brand-accent-text)]"
               : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
@@ -208,9 +208,9 @@ export function NoticeVoteBar({
           disabled={isBusy}
           aria-pressed={summary.myVote === "dispute"}
           onClick={() => handleVote("dispute")}
-          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-60 ${
+          className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-semibold tabular-nums transition-colors disabled:opacity-60 ${
             summary.myVote === "dispute"
-              ? "border-[var(--status-pending)] bg-[#fff8ed] text-[var(--status-pending)]"
+              ? "border-[var(--status-pending)] bg-[var(--surface-pending)] text-[var(--status-pending)]"
               : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-info)]"
           }`}
         >

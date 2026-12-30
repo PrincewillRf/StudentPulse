@@ -287,7 +287,7 @@ export function AddPlaceForm({
         </details>
 
         {error ? (
-          <p role="alert" className="rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[13px] text-[var(--status-urgent)]">
+          <p role="alert" className="rounded-[8px] bg-[var(--surface-urgent)] px-3 py-2 text-[13px] font-medium text-[var(--status-urgent)]">
             {error}
           </p>
         ) : null}
