@@ -1,6 +1,6 @@
 # Module: `transport`
 
-> **Status:** Implemented — not fully live-verified (`0007_transport.sql` and `0008_audit_fixes.sql` applied on `studentpulse-dev`). Note: `transport_set_fare_complaint_visibility()` exists in SQL with no moderation UI caller yet. Pending live voting/complaint testing.
+> **Status:** Implemented — not fully live-verified (`0007_transport.sql` and `0008_audit_fixes.sql` applied on `studentpulse-dev`). Fare complaint hide/restore moderation is wired via `setFareComplaintVisibilityAction` in `RouteDetailScreen.tsx`. Pending live voting/complaint testing.
 
 ## What it does
 - Six inter-campus routes: `Permsite–Ishieke`, `Permsite–Presco`, `Permsite–CAS`, `Ishieke–Presco`, `Ishieke–CAS`, `Presco–CAS`.
@@ -19,7 +19,7 @@
 - `types.ts` — route, vote, spread bucket, summary, and complaint types + `DEFAULT_TRANSPORT_ROUTES`.
 - `fare-utils.ts` — outlier removal, representative mode fare, weekly delta formatter, Today fare range formatter, Lagos date helper, and validation.
 - `transport-service.ts` — parameterized server-side reads (`transport_public_votes`, `transport_routes`, `transport_fare_complaints`).
-- `transport-actions.ts` — Server Actions calling `transport_cast_fare_vote` and `transport_submit_fare_complaint` RPCs.
+- `transport-actions.ts` — Server Actions calling `transport_cast_fare_vote`, `transport_submit_fare_complaint`, and `transport_set_fare_complaint_visibility` RPCs.
 - `preview-store.ts` — browser-only sample data used solely when `.env.local` is absent.
 - `components/` — `TransportBoard`, `RouteDetailScreen`.
 - `step7.test.ts` — Vitest unit tests.

@@ -29,11 +29,9 @@ Unofficial student app for Ebonyi State University (EBSU).
 
 ## Database migrations
 
-Migrations live under `supabase/migrations/` (`0001_core_structure.sql` through `0015_security_and_notifications_polish.sql`).
+Migrations live under `supabase/migrations/` (`0001_core_structure.sql` through `0018_phase5_undo_and_notifications.sql`).
 Run numbered migrations in order against **dev** only — never rerun older non-idempotent migrations (`0001`–`0005`, `0007`, parts of `0008`), and never test against **live**.
 See [STATUS.md](STATUS.md) for the exact applied vs. proposed status of each migration.
-
-> `supabase/run_all_0001_to_0006.sql` is stale (stops at `0006`) and should not be used to set up new environments.
 
 ## Quality checks
 

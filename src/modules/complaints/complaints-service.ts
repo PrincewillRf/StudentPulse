@@ -69,3 +69,58 @@ export async function fetchGeneralComplaints(): Promise<ComplaintRecord[]> {
 
   return sortComplaintsBySupport(mapped);
 }
+
+export interface MyComplaintRecord {
+  id: string;
+  category: ComplaintCategory;
+  campusId: string;
+  body: string;
+  isAnonymous: boolean;
+  status: ComplaintStatus;
+  escalatedToModerator: boolean;
+  plusoneCount: number;
+  removedAt: string | null;
+  removedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Fetches complaints submitted by the currently signed-in student, including
+ * anonymous ones. Authorized strictly by the `complaints_read_own_or_mod` RLS
+ * policy on `complaints_complaints` (never exposed to other users or admins).
+ */
+export async function fetchMyComplaints(): Promise<MyComplaintRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id;
+  if (!uid) return [];
+
+  const { data: rows, error } = await supabase
+    .from("complaints_complaints")
+    .select(
+      "id, category, campus_id, body, is_anonymous, status, escalated_to_moderator, plusone_count, removed_at, removed_reason, created_at, updated_at"
+    )
+    .eq("author_id", uid)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error || !rows) return [];
+
+  return rows.map((row) => ({
+    id: row.id,
+    category: row.category as ComplaintCategory,
+    campusId: row.campus_id,
+    body: row.body,
+    isAnonymous: Boolean(row.is_anonymous),
+    status: row.status as ComplaintStatus,
+    escalatedToModerator: Boolean(row.escalated_to_moderator),
+    plusoneCount: Number(row.plusone_count ?? 0),
+    removedAt: row.removed_at,
+    removedReason: row.removed_reason,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}

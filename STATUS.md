@@ -48,7 +48,7 @@
 | `0014_temp_grant_actions.sql` | Applied & verified | Verified via `verify_step14_temp_grant_actions.sql` checks (`SECURITY DEFINER`, `search_path=""`, check constraints); initial `anon` `EXECUTE` closed by `0015`. |
 | `0015_security_and_notifications_polish.sql` | **Applied & verified on dev** | Applied to `studentpulse-dev` only (`studentpulse-live` untouched). Verified via `verify_step15_security_polish.sql` + live REST probes (`401 42501` on all sensitive RPCs, `200` on guest reads). |
 
-> **Stale combined script note:** `supabase/run_all_0001_to_0006.sql` stops at `0006` and contains UTF-8 mojibake (`â€”`). Do not use it to bootstrap new environments; run individual numbered migrations `0001` → `0015` in order instead.
+> **Migrations `0016`–`0018`:** Applied on **`studentpulse-dev`** (`0016` confirmed 29 Dec 2026; `0017`, `0018`, and `verify_0017_0018.sql` confirmed 30 Dec 2026). `studentpulse-live` remains untouched. Stale `supabase/run_all_0001_to_0006.sql` removed.
 
 ## 3.3 Confirmed decisions & open items
 
@@ -66,7 +66,7 @@
 - Complete the 15-point multi-account manual live-testing checklist on `https://studentpulse-sooty.vercel.app`.
 - **Supabase Auth advisor note:** Enable **Leaked Password Protection** in Supabase Auth settings (when on a plan that supports it).
 - **Known caveat — Freeze admin:** Freezing sets `is_frozen = true` and immediately blocks all admin DB actions via `core_is_active_admin()`, but does **not** revoke Supabase Auth JWT/refresh sessions (student-level access stays valid until session expiry/sign-out).
-- **Known gap — Transport complaint moderation UI:** `transport_set_fare_complaint_visibility()` exists in Postgres (`0008_audit_fixes.sql`), with no UI caller yet (~small task, 2–3 hrs if needed).
+- **Transport complaint moderation UI:** Wired via `setFareComplaintVisibilityAction()` in `RouteDetailScreen.tsx` (pending live multi-account check).
 - **Domain reminder:** Buy and move to **`studentpulse.ng`** (pointed to Vercel `76.76.21.21` or Cloudflare to avoid the `*.vercel.app` ISP timeout in Nigeria).
 - Trademark/domain check, pilot campus selection, NDPA 2023 legal review of Terms & Privacy Policy, EBSU crest/motto permission, seed 15–20 places per campus, add a second backup moderator + enable 2FA.
 - *(Later)* Decide when to retire duplicate `student-pulse-pi.vercel.app` after `studentpulse-sooty.vercel.app` auto-deploy is verified.
@@ -120,20 +120,22 @@ WHERE id = 'messages';
 - [ ] Note: full `auth.users` email row removal still requires server-side admin auth API (`SUPABASE_SERVICE_ROLE_KEY`) + NDPA review
 - [ ] Live multi-account verification of profile edit, display-name propagation across older activities, and Danger Zone deletion on `studentpulse-dev`
 
-### Phase 4 — Product business rules (`0017` **not applied** on dev)
+### Phase 4 — Product business rules (`0017` applied on dev)
 - [x] Strict 30-minute post edit deadline (SQL trigger `feed_enforce_edit_window` + RPC `feed_edit_own_post` + UI countdown/expiry lock)
 - [x] Voting rules: 1 initial vote + max 2 changes per item per `Africa/Lagos` calendar day (DB advisory locks on `feed_votes` & `transport_votes` + remaining counter UI)
 - [x] Frozen Admin console displaying exact message: `Admin console access freezed, Contact relevant authorities for resolution` (zero privileged data fetched or exposed)
-- [ ] Apply `supabase/migrations/0017_phase4_business_rules.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
+- [x] Apply `supabase/migrations/0017_phase4_business_rules.sql` on **`studentpulse-dev`** only (user confirmed 30 Dec 2026; NOT `studentpulse-live`)
 - [ ] Live multi-account verification of 30-min edit expiry, vote change caps, and frozen Admin console
 
-### Phase 5 (partial — `0018` **not applied** on dev) & remaining Phases 6–7
-- [x] Moderator inspection & undo double-undo race hardening (`0018_phase5_undo_and_notifications.sql`: `pg_advisory_xact_lock`, unique partial index on `undone_log_id`, `removal_source` restore on posts/comments; `ModeratorScreen.tsx`: `Already undone` UI state) — *pending live concurrency check after `0018` applied on dev*
+### Phase 5 (`0018` applied on dev) & remaining Phases 6–7
+- [x] Moderator inspection & undo double-undo race hardening (`0018_phase5_undo_and_notifications.sql`: `pg_advisory_xact_lock`, unique partial index on `undone_log_id`, `removal_source` restore on posts/comments; `ModeratorScreen.tsx`: `Already undone` UI state) — *pending live concurrency check*
 - [x] Notification event wiring audit & duplicate prevention (verified 4 live callers: `complaints_set_visibility`, `admin_resolve_report`, `admin_hide_disputed_notice`, `admin_request_temp_privilege`; confirmed `0016` removed obsolete 3-report auto-hide callers; added `FOR UPDATE` in `admin_hide_disputed_notice` and exact `=` cap check in `admin_request_temp_privilege`)
-- [ ] Apply `supabase/migrations/0018_phase5_undo_and_notifications.sql` on **`studentpulse-dev`** only (NOT `studentpulse-live`)
-- [ ] Missing My Complaints navigation/view (subject to existing product requirements)
-- [ ] Transport fare complaint moderation UI (`transport_set_fare_complaint_visibility()`)
+- [x] Audit fixes applied to `0017` (module kill-switches restored + audience/photo 30-min edit guards) and `0018` (disputed-notice type & all-campus scope guard, temp-grant validation, reversible `complaints_admin_escalate`, `resolved_report_ids` reopen on undo, full faculty/dept merge restoration, rollback skips already-undone entries)
+- [x] Apply `supabase/migrations/0018_phase5_undo_and_notifications.sql` and run `supabase/verify_0017_0018.sql` on **`studentpulse-dev`** only (user confirmed 30 Dec 2026; NOT `studentpulse-live`)
+- [x] Private **My complaints** view added (`/me/complaints`, linked under **My activity** on `/me`, using existing `complaints_read_own_or_mod` RLS)
+- [x] Transport fare complaint moderation UI (`transport_set_fare_complaint_visibility()` wired in `RouteDetailScreen.tsx`)
+- [x] Place photo `isValidHttpsUrl` render guard + broken-image fallback (`PlaceDetailScreen.tsx`) and `44px` tap-target polish across `/places` and `/complaints`
 - [ ] MFA and backup Moderator access review
 - [ ] Places seed-data quality baseline (15–20 verified/clearly labelled dev places per campus)
-- [ ] Live responsive/low-bandwidth testing & remaining `/places` (`38px`) / `/complaints` (`40px`/`36px`) tap-target polish
+- [ ] Live responsive/low-bandwidth testing on low-cost Android devices
 

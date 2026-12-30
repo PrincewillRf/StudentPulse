@@ -99,7 +99,7 @@ export function PlacesDirectory({
           <button
             type="button"
             onClick={() => setCampusId("all")}
-            className={`min-h-[38px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+            className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
               campusId === "all"
                 ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
                 : "border-[var(--line)] text-[var(--text-soft)]"
@@ -114,7 +114,7 @@ export function PlacesDirectory({
                 key={c.id}
                 type="button"
                 onClick={() => setCampusId(c.id)}
-                className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] ${
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-[13px] ${
                   active
                     ? "border-[var(--brand-accent)] bg-[var(--brand-accent-tint)] font-medium text-[var(--brand-accent-text)]"
                     : "border-[var(--line)] text-[var(--text-soft)]"
@@ -149,7 +149,7 @@ export function PlacesDirectory({
                 key={opt.id}
                 type="button"
                 onClick={() => setLocationType(opt.id)}
-                className={`min-h-[38px] cursor-pointer rounded-[6px] px-3 text-[13px] ${
+                className={`min-h-[44px] cursor-pointer rounded-[6px] px-3 text-[13px] ${
                   locationType === opt.id
                     ? "bg-[var(--brand-primary)] font-medium text-white"
                     : "text-[var(--text-soft)] hover:text-[var(--text)]"
@@ -166,7 +166,7 @@ export function PlacesDirectory({
           <button
             type="button"
             onClick={() => setCategory("all")}
-            className={`min-h-[38px] shrink-0 cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+            className={`min-h-[44px] shrink-0 cursor-pointer rounded-[8px] border px-3 text-[13px] ${
               category === "all"
                 ? "border-[var(--brand-primary)] bg-[var(--surface-info)] font-medium text-[var(--brand-primary)]"
                 : "border-[var(--line)] text-[var(--text-soft)]"
@@ -179,7 +179,7 @@ export function PlacesDirectory({
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`min-h-[38px] shrink-0 cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+              className={`min-h-[44px] shrink-0 cursor-pointer rounded-[8px] border px-3 text-[13px] ${
                 category === cat
                   ? "border-[var(--brand-primary)] bg-[var(--surface-info)] font-medium text-[var(--brand-primary)]"
                   : "border-[var(--line)] text-[var(--text-soft)]"

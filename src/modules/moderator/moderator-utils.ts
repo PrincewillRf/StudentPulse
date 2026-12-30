@@ -39,7 +39,7 @@ export function canUndoAuditRow(row: Pick<ModeratorAuditRow, "isReversible" | "b
 }
 
 export function collectUndoneLogIds(
-  rows: readonly Pick<ModeratorAuditRow, "action" | "afterState">[]
+  rows: readonly Pick<ModeratorAuditRow, "action" | "afterState" | "note">[]
 ): Set<string> {
   const ids = new Set<string>();
   for (const row of rows) {
@@ -47,6 +47,12 @@ export function collectUndoneLogIds(
     const raw = row.afterState?.undone_log_id;
     if (typeof raw === "string" && raw.trim()) {
       ids.add(raw.trim());
+    }
+    if (typeof row.note === "string" && row.note.trim()) {
+      const directMatch = row.note.match(/Undid audit entry\s+([0-9a-f-]{8,64})/i);
+      if (directMatch?.[1]) ids.add(directMatch[1]);
+      const tagMatch = row.note.match(/\[log:([0-9a-f-]{8,64})\]/i);
+      if (tagMatch?.[1]) ids.add(tagMatch[1]);
     }
   }
   return ids;

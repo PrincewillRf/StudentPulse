@@ -42,7 +42,12 @@ BEGIN
        OR NEW.event_venue IS DISTINCT FROM OLD.event_venue
        OR NEW.lost_kind IS DISTINCT FROM OLD.lost_kind
        OR NEW.lost_date IS DISTINCT FROM OLD.lost_date
-       OR NEW.lost_contact IS DISTINCT FROM OLD.lost_contact THEN
+       OR NEW.lost_contact IS DISTINCT FROM OLD.lost_contact
+       OR NEW.is_all_campuses IS DISTINCT FROM OLD.is_all_campuses
+       OR NEW.narrow_faculty_id IS DISTINCT FROM OLD.narrow_faculty_id
+       OR NEW.narrow_department_id IS DISTINCT FROM OLD.narrow_department_id
+       OR NEW.narrow_levels IS DISTINCT FROM OLD.narrow_levels
+       OR NEW.has_photo IS DISTINCT FROM OLD.has_photo THEN
       IF now() > (OLD.created_at + interval '30 minutes') THEN
         RAISE EXCEPTION 'Posts can only be edited within 30 minutes of creation.'
           USING ERRCODE = '42501';
@@ -75,6 +80,11 @@ DECLARE
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Log in required.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.core_is_module_enabled('feed') THEN
+    RAISE EXCEPTION 'The feed module is currently switched off.'
+      USING ERRCODE = 'P0001';
   END IF;
 
   IF char_length(v_clean_body) < 1 OR char_length(v_clean_body) > 500 THEN
@@ -160,6 +170,11 @@ DECLARE
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Log in required to vote.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.core_is_module_enabled('feed') THEN
+    RAISE EXCEPTION 'The feed module is currently switched off.'
+      USING ERRCODE = 'P0001';
   END IF;
 
   IF p_vote NOT IN ('confirm', 'dispute') THEN
@@ -314,6 +329,11 @@ BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Log in required to vote on fares.'
       USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.core_is_module_enabled('transport') THEN
+    RAISE EXCEPTION 'The transport module is currently switched off.'
+      USING ERRCODE = 'P0001';
   END IF;
 
   IF p_amount_naira IS NULL OR p_amount_naira < 50 OR p_amount_naira > 50000 THEN

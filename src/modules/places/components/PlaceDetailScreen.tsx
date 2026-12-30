@@ -13,6 +13,7 @@ import {
 import {
   getPlaceConfirmationLabel,
   isSafeTelNumber,
+  isValidHttpsUrl,
   isValidHttpUrl,
   summarizeRatings,
 } from "../places-utils";
@@ -140,6 +141,8 @@ export function PlaceDetailScreen({
     });
   };
 
+  const [failedPhotoIds, setFailedPhotoIds] = useState<string[]>([]);
+  const safePhotos = place.photos.filter((photo) => isValidHttpsUrl(photo.photoUrl));
   const safeMapUrl = place.mapUrl && isValidHttpUrl(place.mapUrl) ? place.mapUrl : null;
   const safePhone = place.phoneNumber && isSafeTelNumber(place.phoneNumber) ? place.phoneNumber : null;
 
@@ -148,7 +151,7 @@ export function PlaceDetailScreen({
       <div className="border-b border-[var(--line)] px-4 py-3 md:px-6">
         <Link
           href="/places"
-          className="inline-flex min-h-[36px] items-center text-[13px] text-[var(--brand-primary)] underline"
+          className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--brand-primary)] underline"
         >
           ← All places
         </Link>
@@ -193,17 +196,33 @@ export function PlaceDetailScreen({
 
       <div className="space-y-6 px-4 py-4 md:px-6">
         {/* Photos — visible to guests as confirmed by owner */}
-        {place.photos.length > 0 ? (
+        {safePhotos.length > 0 ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {place.photos.map((photo) => (
-              <img
-                key={photo.id}
-                src={photo.photoUrl}
-                alt={photo.caption || `${place.name} photo`}
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-[8px] border border-[var(--line)] object-cover"
-              />
-            ))}
+            {safePhotos.map((photo) =>
+              failedPhotoIds.includes(photo.id) ? (
+                <div
+                  key={photo.id}
+                  className="flex aspect-[4/3] w-full items-center justify-center rounded-[8px] border border-[var(--line)] bg-[var(--surface-info)]/40 px-3 text-center text-[12px] text-[var(--text-soft)]"
+                >
+                  {photo.caption || "Photo unavailable"}
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={photo.id}
+                  src={photo.photoUrl}
+                  alt={photo.caption || `${place.name} photo`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setFailedPhotoIds((prev) =>
+                      prev.includes(photo.id) ? prev : [...prev, photo.id]
+                    )
+                  }
+                  className="aspect-[4/3] w-full rounded-[8px] border border-[var(--line)] object-cover"
+                />
+              )
+            )}
           </div>
         ) : null}
 
@@ -358,7 +377,7 @@ export function PlaceDetailScreen({
                           if (!isPreview && !user) return openLoginPrompt("report this review");
                           setReportTarget({ type: "review", id: rv.id, label: `Review by ${rv.authorName}` });
                         }}
-                        className="min-h-[36px] cursor-pointer px-2 text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
+                        className="min-h-[44px] cursor-pointer px-2 text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
                       >
                         Report
                       </button>

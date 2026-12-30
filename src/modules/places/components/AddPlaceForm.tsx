@@ -108,7 +108,7 @@ export function AddPlaceForm({
     <div className="mx-auto w-full max-w-2xl px-4 py-4 md:px-6 md:py-6">
       <Link
         href="/places"
-        className="inline-flex min-h-[36px] items-center text-[13px] text-[var(--brand-primary)] underline"
+        className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--brand-primary)] underline"
       >
         ← Back to places
       </Link>

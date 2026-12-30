@@ -381,7 +381,7 @@ export function ComplaintsScreen({
             <button
               type="button"
               onClick={() => setIsAnonymous(false)}
-              className={`min-h-[40px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+              className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
                 !isAnonymous
                   ? "border-[var(--brand-primary)] bg-[var(--surface-info)] font-medium text-[var(--brand-primary)]"
                   : "border-[var(--line)] text-[var(--text-soft)]"
@@ -392,7 +392,7 @@ export function ComplaintsScreen({
             <button
               type="button"
               onClick={() => setIsAnonymous(true)}
-              className={`min-h-[40px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
+              className={`min-h-[44px] cursor-pointer rounded-[8px] border px-3 text-[13px] ${
                 isAnonymous
                   ? "border-[var(--brand-primary)] bg-[var(--surface-info)] font-medium text-[var(--brand-primary)]"
                   : "border-[var(--line)] text-[var(--text-soft)]"
@@ -420,7 +420,7 @@ export function ComplaintsScreen({
               aria-label="Filter complaints by campus"
               value={campusFilter}
               onChange={(e) => setCampusFilter(e.target.value)}
-              className="min-h-[40px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
+              className="min-h-[44px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
             >
               <option value="all">All campuses</option>
               {CAMPUSES.map((c) => (
@@ -433,7 +433,7 @@ export function ComplaintsScreen({
               aria-label="Filter complaints by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as ComplaintCategory | "all")}
-              className="min-h-[40px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
+              className="min-h-[44px] rounded-[8px] border border-[var(--line)] px-3 text-[13px]"
             >
               <option value="all">All categories</option>
               {COMPLAINT_CATEGORIES.map((cat) => (
@@ -494,7 +494,7 @@ export function ComplaintsScreen({
                               if (!isPreview && !user) return openLoginPrompt("report this complaint");
                               setReportTargetId({ id: item.id, campusId: item.campusId });
                             }}
-                            className="min-h-[36px] cursor-pointer text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
+                            className="min-h-[44px] cursor-pointer text-[12px] text-[var(--text-soft)] hover:text-[var(--text)]"
                           >
                             Report
                           </button>
@@ -508,7 +508,7 @@ export function ComplaintsScreen({
                                 onChange={(e) =>
                                   handleSetStatus(item, e.target.value as ComplaintStatus)
                                 }
-                                className="min-h-[36px] rounded-[6px] border border-[var(--line)] px-2 text-[12px]"
+                                className="min-h-[44px] rounded-[6px] border border-[var(--line)] px-2 text-[12px]"
                               >
                                 <option value="open">Open</option>
                                 <option value="looking_at">Being looked at</option>
@@ -520,7 +520,7 @@ export function ComplaintsScreen({
                                   busyId === `esc-${item.id}` || item.escalatedToModerator
                                 }
                                 onClick={() => handleEscalate(item)}
-                                className="min-h-[36px] cursor-pointer rounded-[6px] border border-[var(--status-urgent)] px-2.5 text-[12px] font-medium text-[var(--status-urgent)] disabled:opacity-50"
+                                className="min-h-[44px] cursor-pointer rounded-[6px] border border-[var(--status-urgent)] px-2.5 text-[12px] font-medium text-[var(--status-urgent)] disabled:opacity-50"
                               >
                                 Ask moderator to act
                               </button>

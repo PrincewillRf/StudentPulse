@@ -766,6 +766,15 @@ export function ProfileScreen({
                   <span className="text-[var(--text-soft)]" aria-hidden="true">→</span>
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/me/complaints"
+                  className="flex min-h-[48px] items-center justify-between text-[15px] text-[var(--text)] hover:text-[var(--brand-primary)]"
+                >
+                  <span>My complaints</span>
+                  <span className="text-[var(--text-soft)]" aria-hidden="true">→</span>
+                </Link>
+              </li>
               {followEntrySlot ? <li>{followEntrySlot}</li> : null}
             </ul>
           </section>
