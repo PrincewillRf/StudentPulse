@@ -73,6 +73,22 @@ export async function fetchPublicDisplayNames(
   }));
 }
 
+/**
+ * One privacy-safe public student profile for the /users/[id] mini-profile.
+ * Reuses profiles_public_directory (display name, badge, campus, level only —
+ * never email or matric number). Returns null for unknown ids. Deleted accounts
+ * still resolve with display_name "Deleted student" so the page can render an
+ * anonymised state instead of a broken 404.
+ */
+export async function fetchPublicStudentProfile(
+  userId: string
+): Promise<PublicProfileSummary | null> {
+  const cleanId = userId.trim();
+  if (!cleanId) return null;
+  const rows = await fetchPublicDisplayNames([cleanId]);
+  return rows[0] ?? null;
+}
+
 export async function fetchActiveFaculties(
   campusId?: string | null
 ): Promise<FacultyRecord[]> {

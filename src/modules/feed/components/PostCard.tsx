@@ -171,9 +171,13 @@ export function PostCard({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             {authorLabel ? (
               <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1">
-                <span className="truncate text-[14px] font-semibold text-[var(--text)]">
+                <Link
+                  href={`/users/${post.authorId}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="truncate text-[14px] font-semibold text-[var(--text)] hover:underline focus-visible:outline-offset-2"
+                >
                   {authorLabel}
-                </span>
+                </Link>
                 <YarnInlineButton
                   targetUserId={post.authorId}
                   targetDisplayName={authorLabel}

@@ -616,6 +616,41 @@ export async function fetchMyPosts(): Promise<FeedPost[]> {
   }));
 }
 
+const PUBLIC_AUTHOR_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Public, non-removed/non-hidden posts by one author for the /users/[id]
+ * mini-profile. Reads the same public view + enrichment as the main feed, so
+ * lost-and-found contact masking and photo signing stay consistent.
+ */
+export async function fetchPublicPostsByAuthor(
+  authorId: string,
+  limit = 20
+): Promise<FeedPost[]> {
+  const cleanId = authorId.trim();
+  if (!PUBLIC_AUTHOR_ID_RE.test(cleanId)) return [];
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const safeLimit = Math.max(1, Math.min(limit, 50));
+
+  const { data, error } = await supabase
+    .from("feed_public_posts")
+    .select(FEED_POST_SELECT)
+    .eq("author_id", cleanId)
+    .is("removed_at", null)
+    .eq("is_hidden_by_reports", false)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(safeLimit);
+
+  if (error || !data || data.length === 0) return [];
+
+  return hydrateFeedRows(supabase, data as FeedRow[]);
+}
+
 /**
  * Fetches specific visible posts by ID. Used by /me/saved.
  */
