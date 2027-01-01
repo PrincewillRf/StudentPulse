@@ -36,6 +36,8 @@ function buildContentSecurityPolicy(): string {
     // https: for user-supplied place/photo URLs (arbitrary https hosts).
     ["img-src", "'self'", "data:", "blob:", "https://*.supabase.co", "https:"],
     ["font-src", "'self'", "data:"],
+    ["manifest-src", "'self'"],
+    ["worker-src", "'self'"],
     ["style-src", "'self'", "'unsafe-inline'"],
     ["script-src", ...scriptSrc],
     ["connect-src", ...connectSrc],
@@ -97,6 +99,18 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // The worker script must be revalidated so updates/cache fixes land
+        // promptly instead of being held back by HTTP caching.
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: securityHeaders,

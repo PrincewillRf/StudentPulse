@@ -191,9 +191,14 @@ steps rather than bundled into a security pass on a concurrently-edited tree:
   e2e, and no automated RLS/RPC test DB. The migration-rehearsal workflow is
   the first step; add pgTAP or a seeded Supabase test project for the
   multi-account permission matrix.
-- **Offline/PWA:** a manifest exists but there is no service worker. Either add
-  a careful, auth-aware SW (never cache private/role data on shared devices) or
-  soften the "PWA" wording to "installable manifest".
+- **Offline/PWA:** implemented in GAP-06 — a privacy-first production service
+  worker (`public/sw.js`) precaches only `/offline` + manifest/icons, caches
+  hashed `/_next/static` assets, is network-first for navigations (never stores
+  navigation HTML), and bypasses non-GET, cross-origin/Supabase, RSC, `/api/`
+  and `/auth/` requests. There is intentionally **no offline write queue**;
+  posts/votes/messages still require a connection. Bump `PWA_CACHE_NAME` in
+  `src/modules/core/pwa.ts` and `CACHE_NAME` in `public/sw.js` together when
+  the worker/precache changes.
 - **Images:** photos are external URLs with an https guard + fallback; the
   WebP/compression pipeline in the README is aspirational.
 

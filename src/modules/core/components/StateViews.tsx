@@ -58,8 +58,8 @@ export function OfflineBanner() {
       className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-pending)]/40 bg-[var(--surface-pending)] px-4 py-2.5 text-[13px] text-[var(--status-pending)]"
     >
       <p>
-        <span className="font-semibold">No network.</span> Cached pages stay
-        readable; votes and posts will send once 3G/4G returns.
+        <span className="font-semibold">No network.</span> Fresh updates need a
+        connection — posts, votes and messages send once 3G/4G returns.
       </p>
       <button
         type="button"
