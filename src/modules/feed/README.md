@@ -1,6 +1,6 @@
 # Module: `feed`
 
-> **Status:** Implemented — not fully live-verified (`0003_feed.sql` and `0005_feed_votes.sql` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** fixed `narrowFacultyName`/`narrowDepartmentName` lookups in `feed-service.ts` and hid the `For you` tab from guests in `FeedScreen.tsx`. Pending multi-account live testing.
+> **Status:** Implemented — not fully live-verified (`0003_feed.sql` and `0005_feed_votes.sql` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** fixed `narrowFacultyName`/`narrowDepartmentName` lookups in `feed-service.ts` and hid the `For you` tab from guests in `FeedScreen.tsx`. **Section 3.7 Stage 2 (GAP-01, pending push & `0023_photo_uploads.sql`):** added mobile photo uploads (max 3, client-side compressed) stored in private `feed-photos` bucket and hydrated as short-lived signed URLs for signed-in users only (guests still see placeholder). Pending multi-account live testing.
 
 ## What it does
 - Compact flat post cards (small campus dot + plain-text name, post type with `Notice` in red `#B4261E`, post age with no auto-expire, optional one-line narrowed audience, **no filled pills**).
@@ -28,13 +28,14 @@
 ## Data it owns
 - `feed_posts`
 - `feed_post_audiences`
+- `feed_post_photos` (proposed in `0023_photo_uploads.sql`, private to authenticated users)
 - `feed_votes` (unique per `post_id` + `user_id`; individual votes private)
 - Safe views: `feed_public_posts` (masks `lost_contact` for guests), `feed_notice_vote_counts` (aggregate counts + `is_disputed`).
 
 ## Contract
-- **Offers other modules:** `fetchFeedPosts()`, `fetchFeedPostById()`, `fetchDisputedNotices()` (for Step 6 Admin queue, separate from abuse reports), `FeedScreen`, `PostCard`, `PostComposer`, `PostDetailView`, `NoticeVoteBar`. In SQL: `feed_public_posts`, `feed_notice_vote_counts`, `feed_create_post(...)`, `feed_delete_own_post(...)`, `feed_cast_notice_vote(...)`, `feed_list_disputed_notices()`.
-- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_campuses`, `useAuth()`), `profiles` (`fetchPublicDisplayNames()`, `fetchMyHomeCampusId()`, `fetchActiveFaculties()`, `fetchActiveDepartments()`).
-- **Tables owned:** `feed_posts`, `feed_post_audiences`, `feed_votes`.
+- **Offers other modules:** `fetchFeedPosts()`, `fetchFeedPostById()`, `fetchDisputedNotices()` (for Step 6 Admin queue, separate from abuse reports), `FeedScreen`, `PostCard`, `FeedPhotoGrid`, `PostComposer`, `PostDetailView`, `NoticeVoteBar`. In SQL: `feed_public_posts`, `feed_notice_vote_counts`, `feed_create_post(...)`, `feed_attach_post_photos(...)`, `feed_delete_own_post(...)`, `feed_cast_notice_vote(...)`, `feed_list_disputed_notices()`.
+- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_campuses`, `useAuth()`, `PhotoPicker`, `media-utils.ts`, `media-client.ts`), `profiles` (`fetchPublicDisplayNames()`, `fetchMyHomeCampusId()`, `fetchActiveFaculties()`, `fetchActiveDepartments()`).
+- **Tables owned:** `feed_posts`, `feed_post_audiences`, `feed_post_photos`, `feed_votes`.
 
 *(Changing this contract requires the owner's explicit approval.)*
 

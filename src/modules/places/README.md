@@ -1,11 +1,11 @@
 # Module: `places`
 
-> **Status:** Implemented — not fully live-verified (`0010_places.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** `places_admin_set_verified` enforces auth-before-lookup and revokes `anon` `EXECUTE` (`401 42501` verified live). Pending multi-account live testing.
+> **Status:** Implemented — not fully live-verified (`0010_places.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** `places_admin_set_verified` enforces auth-before-lookup and revokes `anon` `EXECUTE` (`401 42501` verified live). **Section 3.7 Stage 2 (GAP-01, pending push & `0023_photo_uploads.sql`):** added mobile `PhotoPicker` uploading compressed JPEG/PNG/WebP photos to public `places-photos` bucket (HTTPS link fallback kept collapsed). Pending multi-account live testing.
 
 ## What it does
 - Local directory (`/places`) with **campus chips**, one **Inside campus / Around campus** toggle, **category chips** (`Hostels`, `Food`, `Print`, `Laundry`, `Health`, `Hangouts`), and search.
 - Place detail page (`/places/[id]`): **photos visible to guests**, spot, price, hours, map/call links, **Still accurate?** / **Changed** confirmations, **Report** (reusing `ReportDialog`), and **1–5 star reviews**.
-- Add place page (`/places/new`): required name/category/campus/inside-or-around/spot, collapsed optional price/hours/phone/map/HTTPS photo URLs, and live **duplicate suggestions**.
+- Add place page (`/places/new`): required name/category/campus/inside-or-around/spot, collapsed optional price/hours/phone/map/mobile photo upload (plus fallback HTTPS URLs), and live **duplicate suggestions**.
 - Student-added until verified; unconfirmed for 60+ days displays **`may be outdated`** instead of hiding the place.
 - One editable review per student per place; students **cannot review a place they added** (enforced in Postgres); average rating displays only with **3+ reviews**, otherwise **`few reviews`**.
 
@@ -26,7 +26,7 @@
 
 ## Contract
 - **Offers other modules:** `fetchPlacesList()`, `fetchPlaceDetail(placeId)`, `PlacesDirectory`, `PlaceDetailScreen`, `AddPlaceForm`. In SQL: `places_admin_set_verified(place_id, verified)` (audited).
-- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_is_module_enabled('places')`, `core_write_audit_log()`, `core_campuses`, `useAuth()`), `profiles` (`fetchPublicDisplayNames()`, `fetchMyHomeCampusId()`), `reports` (`ReportDialog`).
+- **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_moderator()`, `core_is_active_admin()`, `core_is_module_enabled('places')`, `core_write_audit_log()`, `core_campuses`, `useAuth()`, `PhotoPicker`, `media-utils.ts`, `media-client.ts`), `profiles` (`fetchPublicDisplayNames()`, `fetchMyHomeCampusId()`), `reports` (`ReportDialog`).
 - **Tables owned:** `places_places`, `places_photos`, `places_reviews`, `places_checks`.
 
 *(Changing this contract requires the owner's explicit approval.)*

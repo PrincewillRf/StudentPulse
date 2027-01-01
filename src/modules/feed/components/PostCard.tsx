@@ -44,6 +44,44 @@ function GuestPhotoPlaceholder() {
   );
 }
 
+export function FeedPhotoGrid({
+  photoUrls,
+  compact = false,
+}: {
+  photoUrls: string[];
+  compact?: boolean;
+}) {
+  const safeUrls = photoUrls.filter((u) => /^https?:\/\//i.test(u));
+  if (safeUrls.length === 0) return null;
+
+  const gridClass =
+    safeUrls.length === 1
+      ? "grid-cols-1"
+      : safeUrls.length === 2
+        ? "grid-cols-2"
+        : "grid-cols-3";
+
+  return (
+    <div className={`mt-3 grid gap-2 ${gridClass}`}>
+      {safeUrls.slice(0, 3).map((url, idx) => (
+        <div
+          key={`${url.slice(0, 48)}-${idx}`}
+          className="overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--surface-muted)]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={`Post photo ${idx + 1}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className={`w-full object-cover ${compact ? "aspect-[4/3] max-h-60" : "aspect-[4/3] max-h-80"}`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Distinct campus-editorial feed layouts by content type (Phase 3):
  * - Notice: left accent rule + soft notice/disputed surface + Confirm/Dispute bar
@@ -335,8 +373,16 @@ export function PostCard({
         </p>
       ) : null}
 
-      {/* Photo placeholder for guests (layout does not jump) */}
-      {post.hasPhoto && !isLoggedIn ? <GuestPhotoPlaceholder /> : null}
+      {/* Photos: signed URLs for signed-in students; placeholder for guests */}
+      {post.hasPhoto && !isLoggedIn ? (
+        <GuestPhotoPlaceholder />
+      ) : isLoggedIn && post.photoUrls && post.photoUrls.length > 0 ? (
+        <FeedPhotoGrid photoUrls={post.photoUrls} compact />
+      ) : post.hasPhoto && isLoggedIn && isPreview ? (
+        <div className="mt-3 flex min-h-[44px] items-center justify-center rounded-[8px] border border-[var(--line)] bg-[var(--surface-info)] px-3 text-[12px] text-[var(--text-soft)]">
+          Photo will upload when published
+        </div>
+      ) : null}
 
       {/* Notice verification disclaimer line shown inside composer preview */}
       {isPreview && isNotice ? (

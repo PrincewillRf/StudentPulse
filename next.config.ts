@@ -32,7 +32,9 @@ function buildContentSecurityPolicy(): string {
     ["base-uri", "'self'"],
     ["object-src", "'none'"],
     ["frame-src", "'none'"],
-    ["img-src", "'self'", "data:", "blob:", "https:"],
+    // blob:/data: for local image previews; explicit Supabase Storage plus
+    // https: for user-supplied place/photo URLs (arbitrary https hosts).
+    ["img-src", "'self'", "data:", "blob:", "https://*.supabase.co", "https:"],
     ["font-src", "'self'", "data:"],
     ["style-src", "'self'", "'unsafe-inline'"],
     ["script-src", ...scriptSrc],

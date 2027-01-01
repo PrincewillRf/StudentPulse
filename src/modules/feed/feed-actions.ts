@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { getRateLimitMessage } from "@/modules/core/errors";
+import {
+  isValidPhotoStoragePath,
+  MAX_FEED_PHOTOS,
+} from "@/modules/core/media-utils";
 import { fetchFeedPostsPage } from "./feed-service";
 import { validateCreatePostInput } from "./validation";
 import type {
@@ -75,6 +79,55 @@ export async function createPostAction(
 
   revalidatePath("/");
   return { ok: true, postId: String(postId) };
+}
+
+export async function attachPostPhotosAction(input: {
+  postId: string;
+  storagePaths: string[];
+}): Promise<{ ok: true; attachedCount: number } | { ok: false; message: string }> {
+  const cleanPaths = input.storagePaths.map((p) => p.trim()).filter(Boolean);
+  if (cleanPaths.length === 0) {
+    return { ok: true, attachedCount: 0 };
+  }
+  if (cleanPaths.length > MAX_FEED_PHOTOS) {
+    return { ok: false, message: `Maximum of ${MAX_FEED_PHOTOS} photos per post.` };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { ok: false, message: "Log in required to attach photos." };
+  }
+
+  for (const path of cleanPaths) {
+    if (!isValidPhotoStoragePath(path, userData.user.id)) {
+      return { ok: false, message: "Invalid photo path." };
+    }
+  }
+
+  const { data, error } = await supabase.rpc("feed_attach_post_photos", {
+    p_post_id: input.postId,
+    p_storage_paths: cleanPaths,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === "PGRST202"
+          ? "Photo storage migration (0023) is not applied yet."
+          : "Post published, but photos could not be attached.",
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/me/posts");
+  revalidatePath(`/posts/${input.postId}`);
+  return { ok: true, attachedCount: Number(data ?? 0) };
 }
 
 export async function editOwnPostAction(input: {

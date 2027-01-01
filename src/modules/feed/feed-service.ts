@@ -99,6 +99,52 @@ interface FeedRow {
   updated_at: string;
 }
 
+async function hydrateFeedPhotoUrls(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  postIdsWithPhotos: string[],
+  isLoggedIn: boolean
+): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  // Guests never receive signed URLs or storage paths for Feed/Lost photos.
+  if (!isLoggedIn || postIdsWithPhotos.length === 0) return result;
+
+  try {
+    const { data: photoRows, error } = await supabase
+      .from("feed_post_photos")
+      .select("post_id, storage_path")
+      .in("post_id", postIdsWithPhotos)
+      .is("removed_at", null)
+      .order("created_at", { ascending: true });
+
+    if (error || !photoRows || photoRows.length === 0) return result;
+
+    const allPaths = photoRows.map((p) => p.storage_path);
+    const { data: signedList, error: signError } = await supabase.storage
+      .from("feed-photos")
+      .createSignedUrls(allPaths, 3600);
+
+    if (signError || !signedList) return result;
+
+    const signedByPath = new Map<string, string>();
+    for (const item of signedList) {
+      if (item.path && item.signedUrl && !item.error) {
+        signedByPath.set(item.path, item.signedUrl);
+      }
+    }
+
+    for (const row of photoRows) {
+      const url = signedByPath.get(row.storage_path);
+      if (!url) continue;
+      const existing = result.get(row.post_id) ?? [];
+      existing.push(url);
+      result.set(row.post_id, existing);
+    }
+  } catch {
+    // Gracefully omit photos if migration 0023 is not yet applied.
+  }
+  return result;
+}
+
 async function hydrateFeedRows(
   supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
   rows: FeedRow[],
@@ -109,6 +155,7 @@ async function hydrateFeedRows(
   const postIds = rows.map((r) => r.id);
   const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
   const noticeIds = rows.filter((r) => r.type === "notice").map((r) => r.id);
+  const photoPostIds = rows.filter((r) => Boolean(r.has_photo)).map((r) => r.id);
 
   const [audienceRes, publicProfiles, { data: userData }, narrowMaps] =
     await Promise.all([
@@ -125,6 +172,12 @@ async function hydrateFeedRows(
 
   const voteCountsMap = new Map<string, { confirm: number; dispute: number }>();
   const myVotesMap = new Map<string, NoticeVoteChoice>();
+
+  const photoUrlsMapPromise = hydrateFeedPhotoUrls(
+    supabase,
+    photoPostIds,
+    Boolean(userData.user)
+  );
 
   if (noticeIds.length > 0) {
     const [{ data: countRows }, myVoteRes] = await Promise.all([
@@ -151,6 +204,8 @@ async function hydrateFeedRows(
       myVotesMap.set(v.post_id, v.vote as NoticeVoteChoice);
     }
   }
+
+  const photoUrlsMap = await photoUrlsMapPromise;
 
   const audienceMap = preloadedAudienceMap ?? new Map<string, string[]>();
   if (!preloadedAudienceMap) {
@@ -190,6 +245,7 @@ async function hydrateFeedRows(
       : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
+    photoUrls: photoUrlsMap.get(row.id) ?? [],
     reportCount: row.report_count ?? 0,
     isHiddenByReports: Boolean(row.is_hidden_by_reports),
     removedAt: row.removed_at,
@@ -375,6 +431,12 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
       buildNarrowNameMaps([row]),
     ]);
 
+  const photoUrlsMapPromise = hydrateFeedPhotoUrls(
+    supabase,
+    row.has_photo ? [row.id] : [],
+    Boolean(userData.user)
+  );
+
   let confirmCount = 0;
   let disputeCount = 0;
   let myVote: NoticeVoteChoice | null = null;
@@ -398,6 +460,8 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
     disputeCount = countRow?.dispute_count ?? 0;
     myVote = (myVoteRes.data?.vote as NoticeVoteChoice | null) ?? null;
   }
+
+  const photoUrlsMap = await photoUrlsMapPromise;
 
   return {
     id: row.id,
@@ -426,6 +490,7 @@ export async function fetchFeedPostById(postId: string): Promise<FeedPost | null
       : null,
     narrowLevels: row.narrow_levels ?? [],
     hasPhoto: Boolean(row.has_photo),
+    photoUrls: photoUrlsMap.get(row.id) ?? [],
     reportCount: row.report_count ?? 0,
     isHiddenByReports: Boolean(row.is_hidden_by_reports),
     removedAt: row.removed_at,

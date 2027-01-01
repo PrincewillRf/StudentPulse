@@ -5,13 +5,19 @@ import { use, useMemo, useState } from "react";
 import { io } from "next/cache";
 import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
+import { PhotoPicker, type SelectedPhotoItem } from "@/modules/core/components/PhotoPicker";
+import {
+  removeImagesFromBucket,
+  uploadImageToBucket,
+} from "@/modules/core/media-client";
+import { MAX_FEED_PHOTOS } from "@/modules/core/media-utils";
 import {
   loadPreviewDepartments,
   loadPreviewFaculties,
   loadPreviewProfile,
 } from "@/modules/profiles/public-preview";
 import type { DepartmentRecord, FacultyRecord } from "@/modules/profiles/types";
-import { createPostAction } from "../feed-actions";
+import { attachPostPhotosAction, createPostAction } from "../feed-actions";
 import { formatVisibilitySummary, getCampusDisplay } from "../feed-utils";
 import { loadPreviewPosts, savePreviewPosts } from "../preview-store";
 import { validateCreatePostInput } from "../validation";
@@ -95,11 +101,17 @@ export function PostComposer({
   const [narrowLevels, setNarrowLevels] = useState<number[]>([]);
   const [audienceSheetOpen, setAudienceSheetOpen] = useState(false);
 
+  const [selectedPhotos, setSelectedPhotos] = useState<SelectedPhotoItem[]>([]);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [published, setPublished] = useState<{ postId: string; summary: string } | null>(null);
+  const [published, setPublished] = useState<{
+    postId: string;
+    summary: string;
+    warning?: string | null;
+  } | null>(null);
 
   const selectedFacultyName = faculties.find((f) => f.id === narrowFacultyId)?.name ?? null;
   const selectedDeptName = departments.find((d) => d.id === narrowDepartmentId)?.name ?? null;
@@ -134,7 +146,7 @@ export function PostComposer({
     narrowDepartmentId: narrowDepartmentId || null,
     narrowDepartmentName: selectedDeptName,
     narrowLevels,
-    hasPhoto: false,
+    hasPhoto: selectedPhotos.length > 0,
     reportCount: 0,
     isHiddenByReports: false,
     removedAt: null,
@@ -173,6 +185,11 @@ export function PostComposer({
           <p className="mt-2 text-[15px] text-[var(--text)]">
             Your post is now visible to: <strong>{published.summary}</strong>.
           </p>
+          {published.warning ? (
+            <p className="mt-2 rounded-[8px] bg-[var(--surface-info)] px-3 py-2 text-[13px] text-[var(--status-urgent)]">
+              {published.warning}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-3">
           <Link
@@ -262,8 +279,49 @@ export function PostComposer({
         return;
       }
 
-      setPublished({ postId: result.postId, summary: audienceSummary });
+      let photoWarning: string | null = null;
+      if (selectedPhotos.length > 0 && user) {
+        const uploadedPaths: string[] = [];
+        for (let i = 0; i < selectedPhotos.length; i += 1) {
+          setUploadStatus(
+            `Compressing & uploading photo ${i + 1} of ${selectedPhotos.length}...`
+          );
+          const up = await uploadImageToBucket({
+            bucket: "feed-photos",
+            userId: user.id,
+            file: selectedPhotos[i].file,
+          });
+          if (!up.ok) {
+            photoWarning = up.message;
+            break;
+          }
+          uploadedPaths.push(up.path);
+        }
+
+        if (uploadedPaths.length > 0) {
+          setUploadStatus("Attaching photos...");
+          const attach = await attachPostPhotosAction({
+            postId: result.postId,
+            storagePaths: uploadedPaths,
+          });
+          if (!attach.ok) {
+            await removeImagesFromBucket({
+              bucket: "feed-photos",
+              paths: uploadedPaths,
+            });
+            photoWarning = attach.message;
+          }
+        }
+      }
+
+      setUploadStatus(null);
+      setPublished({
+        postId: result.postId,
+        summary: audienceSummary,
+        warning: photoWarning,
+      });
     } finally {
+      setUploadStatus(null);
       setIsSubmitting(false);
     }
   };
@@ -541,6 +599,18 @@ export function PostComposer({
           ) : null}
         </div>
 
+        {/* Optional mobile photo upload (compressed client-side; hidden from guests) */}
+        <div className="rounded-[12px] border border-[var(--line)] p-4">
+          <PhotoPicker
+            label="Photos (optional)"
+            hint="Up to 3 photos (JPEG, PNG, WebP). Compressed on your phone before upload. Hidden from logged-out guests."
+            maxPhotos={MAX_FEED_PHOTOS}
+            items={selectedPhotos}
+            onChange={setSelectedPhotos}
+            disabled={isSubmitting}
+          />
+        </div>
+
         {/* Optional Preview toggle */}
         <div>
           <button
@@ -557,12 +627,18 @@ export function PostComposer({
           ) : null}
         </div>
 
+        {uploadStatus ? (
+          <p role="status" className="text-[13px] font-medium text-[var(--text-soft)]">
+            {uploadStatus}
+          </p>
+        ) : null}
+
         <button
           type="submit"
           disabled={isSubmitting}
           className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
         >
-          {isSubmitting ? "Posting..." : "Post"}
+          {isSubmitting ? uploadStatus || "Posting..." : "Post"}
         </button>
       </form>
 

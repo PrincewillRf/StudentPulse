@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
+import { PhotoPicker, type SelectedPhotoItem } from "@/modules/core/components/PhotoPicker";
+import {
+  removeImagesFromBucket,
+  uploadImageToBucket,
+} from "@/modules/core/media-client";
+import { MAX_PLACE_PHOTOS } from "@/modules/core/media-utils";
 import { createPlaceAction } from "../places-actions";
 import { findDuplicatePlaces, validateCreatePlaceInput } from "../places-utils";
 import { SEED_PREVIEW_PLACES } from "../preview-store";
@@ -37,7 +43,9 @@ export function AddPlaceForm({
   const [hoursNote, setHoursNote] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [mapUrl, setMapUrl] = useState("");
+  const [selectedPhotos, setSelectedPhotos] = useState<SelectedPhotoItem[]>([]);
   const [photoUrlsText, setPhotoUrlsText] = useState("");
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,26 +90,67 @@ export function AddPlaceForm({
     }
 
     setSubmitting(true);
-    const res = await createPlaceAction({
-      name,
-      category,
-      campusId,
-      locationType,
-      spot,
-      priceNote,
-      hoursNote,
-      phoneNumber,
-      mapUrl,
-      photoUrls,
-    });
-    setSubmitting(false);
+    const uploadedPaths: string[] = [];
+    const uploadedUrls: string[] = [];
 
-    if (!res.ok) {
-      setError(res.message);
-      return;
+    try {
+      if (selectedPhotos.length > 0 && user) {
+        const remainingSlots = Math.max(0, MAX_PLACE_PHOTOS - photoUrls.length);
+        const photosToUpload = selectedPhotos.slice(0, remainingSlots);
+        for (let i = 0; i < photosToUpload.length; i += 1) {
+          setUploadStatus(
+            `Compressing & uploading photo ${i + 1} of ${photosToUpload.length}...`
+          );
+          const up = await uploadImageToBucket({
+            bucket: "places-photos",
+            userId: user.id,
+            file: photosToUpload[i].file,
+          });
+          if (!up.ok) {
+            await removeImagesFromBucket({
+              bucket: "places-photos",
+              paths: uploadedPaths,
+            });
+            setError(up.message);
+            return;
+          }
+          uploadedPaths.push(up.path);
+          if (up.publicUrl) {
+            uploadedUrls.push(up.publicUrl);
+          }
+        }
+      }
+
+      setUploadStatus("Saving place...");
+      const combinedPhotoUrls = [...uploadedUrls, ...photoUrls].slice(0, MAX_PLACE_PHOTOS);
+
+      const res = await createPlaceAction({
+        name,
+        category,
+        campusId,
+        locationType,
+        spot,
+        priceNote,
+        hoursNote,
+        phoneNumber,
+        mapUrl,
+        photoUrls: combinedPhotoUrls,
+      });
+
+      if (!res.ok) {
+        await removeImagesFromBucket({
+          bucket: "places-photos",
+          paths: uploadedPaths,
+        });
+        setError(res.message);
+        return;
+      }
+
+      router.push(`/places/${res.placeId}`);
+    } finally {
+      setUploadStatus(null);
+      setSubmitting(false);
     }
-
-    router.push(`/places/${res.placeId}`);
   };
 
   return (
@@ -275,16 +324,35 @@ export function AddPlaceForm({
                 className="min-h-[44px] w-full rounded-[8px] border border-[var(--line)] px-3 text-[14px]"
               />
             </div>
-            <textarea
-              rows={2}
-              value={photoUrlsText}
-              onChange={(e) => setPhotoUrlsText(e.target.value)}
-              placeholder="Photo links (one https:// URL per line, max 5). Places photos stay visible to guests."
-              aria-label="Photo URLs"
-              className="w-full rounded-[8px] border border-[var(--line)] px-3 py-2 text-[14px]"
+            <PhotoPicker
+              label="Photos (optional)"
+              hint="Up to 5 photos (JPEG, PNG, WebP). Compressed on your phone before upload. Places photos stay visible to guests."
+              maxPhotos={MAX_PLACE_PHOTOS}
+              items={selectedPhotos}
+              onChange={setSelectedPhotos}
+              disabled={submitting}
             />
+            <details className="text-[12px] text-[var(--text-soft)]">
+              <summary className="cursor-pointer py-1 font-medium">
+                Or paste https:// photo links instead
+              </summary>
+              <textarea
+                rows={2}
+                value={photoUrlsText}
+                onChange={(e) => setPhotoUrlsText(e.target.value)}
+                placeholder="One https:// URL per line (max 5 total)"
+                aria-label="Photo URLs"
+                className="mt-2 w-full rounded-[8px] border border-[var(--line)] px-3 py-2 text-[14px] text-[var(--text)]"
+              />
+            </details>
           </div>
         </details>
+
+        {uploadStatus ? (
+          <p role="status" className="text-[13px] font-medium text-[var(--text-soft)]">
+            {uploadStatus}
+          </p>
+        ) : null}
 
         {error ? (
           <p role="alert" className="rounded-[8px] bg-[var(--surface-urgent)] px-3 py-2 text-[13px] font-medium text-[var(--status-urgent)]">
@@ -297,7 +365,7 @@ export function AddPlaceForm({
           disabled={submitting}
           className="min-h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--brand-primary)] px-4 text-[15px] font-medium text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 sm:w-auto sm:px-6"
         >
-          {submitting ? "Adding..." : "Add place"}
+          {submitting ? uploadStatus || "Adding..." : "Add place"}
         </button>
       </form>
     </div>

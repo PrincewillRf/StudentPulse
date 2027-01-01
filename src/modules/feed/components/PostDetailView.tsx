@@ -20,6 +20,7 @@ import {
 import { loadPreviewPosts, savePreviewPosts } from "../preview-store";
 import { MAX_POST_BODY_LENGTH, type FeedPost } from "../types";
 import { NoticeVoteBar } from "./NoticeVoteBar";
+import { FeedPhotoGrid } from "./PostCard";
 
 /**
  * Full post detail screen.
@@ -343,6 +344,8 @@ export function PostDetailView({
           <div className="flex min-h-[80px] items-center justify-center rounded-[8px] bg-[var(--surface-info)] text-[12px] font-medium text-[var(--text)]">
             Log in to view photo
           </div>
+        ) : isLoggedIn && post.photoUrls && post.photoUrls.length > 0 ? (
+          <FeedPhotoGrid photoUrls={post.photoUrls} />
         ) : null}
 
         {post.type === "notice" ? (

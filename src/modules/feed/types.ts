@@ -53,6 +53,8 @@ export interface FeedPost {
   narrowLevels: number[];
 
   hasPhoto: boolean;
+  /** Short-lived signed URLs from private feed-photos bucket (logged-in users only). */
+  photoUrls?: string[];
   reportCount: number;
   isHiddenByReports: boolean;
   removedAt: string | null;
