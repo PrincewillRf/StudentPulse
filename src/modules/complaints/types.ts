@@ -24,6 +24,27 @@ export interface ComplaintRecord {
   updatedAt: string;
 }
 
+export type ComplaintRemovalSource = "author_delete" | "admin_hide" | "moderator_hide";
+
+export interface ComplaintModerationRecord {
+  id: string;
+  publicAuthorId: string | null;
+  authorLabel: string;
+  category: ComplaintCategory;
+  campusId: string;
+  body: string;
+  isAnonymous: boolean;
+  status: ComplaintStatus;
+  escalatedToModerator: boolean;
+  escalationNote: string | null;
+  plusoneCount: number;
+  removedAt: string | null;
+  removedReason: string | null;
+  removalSource: ComplaintRemovalSource | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AnonymousAuthorLookupResult {
   complaintId: string;
   authorId: string;
@@ -31,3 +52,4 @@ export interface AnonymousAuthorLookupResult {
   email: string | null;
   isAnonymous: boolean;
 }
+

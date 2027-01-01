@@ -88,6 +88,7 @@ export function FeedScreen({
   faculties,
   departments,
   followSets = { campuses: [], departments: [], levels: [], places: [], posts: [] },
+  yarnEnabled = false,
 }: {
   serverPosts: FeedPost[];
   initialNextCursor?: FeedCursor | null;
@@ -96,6 +97,7 @@ export function FeedScreen({
   faculties: FacultyRecord[];
   departments: DepartmentRecord[];
   followSets?: FollowLookupSets;
+  yarnEnabled?: boolean;
 }) {
   use(io());
   const { user, isSupabaseReady, openLoginPrompt } = useAuth();
@@ -610,6 +612,7 @@ export function FeedScreen({
                   post={post}
                   isLoggedIn={isLoggedIn}
                   homeCampusId={homeCampusId}
+                  yarnEnabled={yarnEnabled}
                   onGuestPrompt={openLoginPrompt}
                 />
               </li>

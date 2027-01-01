@@ -7,12 +7,24 @@ import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
 import { moderatorViewAnonymousAuthorAction } from "@/modules/complaints/complaints-actions";
-import type { AnonymousAuthorLookupResult } from "@/modules/complaints/types";
+import { ComplaintsModerationPanel } from "@/modules/complaints/components/ComplaintsModerationPanel";
+import type {
+  AnonymousAuthorLookupResult,
+  ComplaintModerationRecord,
+} from "@/modules/complaints/types";
 import type { TempGrantDurationHours } from "@/modules/core/types";
 import { resolveReportAction } from "@/modules/admin/admin-actions";
-import { SEED_PREVIEW_REPORT_GROUPS } from "@/modules/admin/preview-store";
+import {
+  SEED_PREVIEW_FARE_COMPLAINTS,
+  SEED_PREVIEW_GENERAL_COMPLAINTS,
+  SEED_PREVIEW_REPORT_GROUPS,
+} from "@/modules/admin/preview-store";
 import { ReportQueueList } from "@/modules/reports/components/ReportQueueList";
 import type { ModerationReportGroup, ReportReason } from "@/modules/reports/types";
+import { ModeratorYarnPanel } from "@/modules/messages/components/ModeratorYarnPanel";
+import { SEED_PREVIEW_REPORTED_YARN } from "@/modules/messages/preview-store";
+import type { ReportedYarnThreadRow } from "@/modules/messages/types";
+import type { FareComplaintModerationRecord } from "@/modules/transport/types";
 import {
   loadAuditLogPageAction,
   lookupUserByEmailAction,
@@ -55,7 +67,7 @@ import {
   type RollbackPreviewCounts,
 } from "../types";
 
-type ModTab = "reports" | "modules" | "admins" | "grants" | "audit" | "safety";
+type ModTab = "reports" | "complaints" | "modules" | "admins" | "grants" | "audit" | "safety";
 
 const ASSIGNABLE_MODULES = [
   "profiles",
@@ -70,6 +82,7 @@ const ASSIGNABLE_MODULES = [
 
 const TABS: { id: ModTab; label: string }[] = [
   { id: "reports", label: "Reports" },
+  { id: "complaints", label: "Complaints" },
   { id: "modules", label: "Modules" },
   { id: "admins", label: "Admins" },
   { id: "grants", label: "Temp access" },
@@ -109,6 +122,9 @@ export function ModeratorScreen({
   serverGrants,
   serverAudit,
   serverEscalatedComplaints,
+  serverFareComplaints = [],
+  serverGeneralComplaints = [],
+  serverReportedYarns = [],
   serverReports,
   serverPurgePreview,
 }: {
@@ -119,6 +135,9 @@ export function ModeratorScreen({
   serverGrants: ModeratorTempGrantRow[];
   serverAudit: ModeratorAuditRow[];
   serverEscalatedComplaints: EscalatedComplaintRow[];
+  serverFareComplaints?: FareComplaintModerationRecord[];
+  serverGeneralComplaints?: ComplaintModerationRecord[];
+  serverReportedYarns?: ReportedYarnThreadRow[];
   serverReports: ModerationReportGroup[];
   serverPurgePreview: PurgePreviewCounts;
 }) {
@@ -133,6 +152,18 @@ export function ModeratorScreen({
   const [reports, setReports] = useState<ModerationReportGroup[]>(
     isPreview ? SEED_PREVIEW_REPORT_GROUPS : serverReports
   );
+  const [fareComplaints, setFareComplaints] = useState<FareComplaintModerationRecord[]>(
+    isPreview ? SEED_PREVIEW_FARE_COMPLAINTS : serverFareComplaints
+  );
+  const [generalComplaints, setGeneralComplaints] = useState<ComplaintModerationRecord[]>(
+    isPreview ? SEED_PREVIEW_GENERAL_COMPLAINTS : serverGeneralComplaints
+  );
+  const [reportedYarns, setReportedYarns] = useState<ReportedYarnThreadRow[]>(
+    isPreview ? SEED_PREVIEW_REPORTED_YARN : serverReportedYarns
+  );
+  const hiddenComplaintsCount =
+    fareComplaints.filter((c) => Boolean(c.removedAt)).length +
+    generalComplaints.filter((c) => Boolean(c.removedAt)).length;
 
   // State hydrated from server (or sample data in offline preview mode)
   const [modules, setModules] = useState<ModeratorModuleRow[]>(
@@ -718,7 +749,11 @@ export function ModeratorScreen({
                   : "text-[var(--text-soft)] hover:text-[var(--text)]"
               }`}
             >
-              {tab.id === "reports" ? `Reports (${reports.length})` : tab.label}
+              {tab.id === "reports"
+                ? `Reports (${reports.length})`
+                : tab.id === "complaints" && hiddenComplaintsCount > 0
+                ? `Complaints (${hiddenComplaintsCount} hidden)`
+                : tab.label}
               {isActive ? (
                 <span
                   className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-[2px] bg-[var(--brand-accent)]"
@@ -764,6 +799,25 @@ export function ModeratorScreen({
               />
             </div>
           )
+        ) : null}
+
+        {/* ================= COMPLAINTS TAB ================= */}
+        {activeTab === "complaints" ? (
+          <ComplaintsModerationPanel
+            actorRole="moderator"
+            isPreview={isPreview}
+            fareComplaints={fareComplaints}
+            generalComplaints={generalComplaints}
+            onFareComplaintsChange={setFareComplaints}
+            onGeneralComplaintsChange={setGeneralComplaints}
+            onOpenAuditLog={() => {
+              setActiveTab("audit");
+              setFeedback(null);
+              if (!isPreview) {
+                void refreshAuditLog(0, false);
+              }
+            }}
+          />
         ) : null}
 
         {/* ================= MODULES TAB ================= */}
@@ -1481,6 +1535,12 @@ export function ModeratorScreen({
                 </div>
               ) : null}
             </form>
+
+            <ModeratorYarnPanel
+              isPreview={isPreview}
+              reportedThreads={reportedYarns}
+              onReportedThreadsChange={setReportedYarns}
+            />
           </div>
         ) : null}
       </div>

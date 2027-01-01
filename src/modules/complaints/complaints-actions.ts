@@ -135,3 +135,46 @@ export async function moderatorViewAnonymousAuthorAction(input: {
     },
   };
 }
+
+/**
+ * Audited Hide / Restore for general complaints.
+ * Active scoped admins can hide visible complaints or restore admin-hidden
+ * complaints in their assigned campuses. Moderators can hide or restore any
+ * complaint and undo any admin action from the Audit log.
+ */
+export async function setComplaintVisibilityAction(input: {
+  complaintId: string;
+  decision: "hide" | "restore";
+  reason?: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (input.decision !== "hide" && input.decision !== "restore") {
+    return { ok: false, message: "Invalid moderation action." };
+  }
+  const cleanReason = input.reason?.trim() ?? "";
+  if (input.decision === "hide" && !cleanReason) {
+    return { ok: false, message: "Provide a reason before hiding this complaint." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { error } = await supabase.rpc("complaints_set_visibility", {
+    p_complaint_id: input.complaintId.trim(),
+    p_decision: input.decision,
+    p_reason: input.decision === "hide" ? cleanReason : null,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: error.message || "Could not update complaint visibility.",
+    };
+  }
+
+  revalidatePath("/complaints");
+  revalidatePath("/me/complaints");
+  revalidatePath("/admin");
+  revalidatePath("/moderator");
+  return { ok: true };
+}
+

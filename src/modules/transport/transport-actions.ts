@@ -175,6 +175,7 @@ export async function setFareComplaintVisibilityAction(input: {
 
   revalidatePath(`/transport/${input.routeId}`);
   revalidatePath("/complaints");
+  revalidatePath("/admin");
   revalidatePath("/moderator");
   return { ok: true };
 }

@@ -1,5 +1,7 @@
+import type { ComplaintModerationRecord } from "@/modules/complaints/types";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
 import type { ModerationReportGroup } from "@/modules/reports/types";
+import type { FareComplaintModerationRecord } from "@/modules/transport/types";
 import type { AdminReportQueueItem, AdminScopeBannerInfo } from "./types";
 
 /**
@@ -11,7 +13,7 @@ import type { AdminReportQueueItem, AdminScopeBannerInfo } from "./types";
 export const PREVIEW_ADMIN_SCOPE: AdminScopeBannerInfo = {
   role: "admin",
   campuses: ["permsite", "ishieke"],
-  modules: ["feed", "comments", "reports", "profiles"],
+  modules: ["feed", "comments", "reports", "profiles", "transport", "complaints"],
 };
 
 export const SEED_PREVIEW_REPORT_GROUPS: ModerationReportGroup[] = [
@@ -114,3 +116,70 @@ export const SEED_PREVIEW_DISPUTED: DisputedNoticeItem[] = [
     createdAt: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
   },
 ];
+
+export const SEED_PREVIEW_FARE_COMPLAINTS: FareComplaintModerationRecord[] = [
+  {
+    id: "fare-seed-hidden-1",
+    routeId: "permsite-ishieke",
+    routeLabel: "Permsite–Ishieke",
+    authorName: "Ngozi",
+    amountCharged: 500,
+    note: "Shuttle driver charged ₦500 at 7:30am despite usual ₦300 fare.",
+    createdAt: new Date(Date.now() - 95 * 60 * 1000).toISOString(),
+    removedAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
+    removedReason: "False info",
+    removalSource: "admin_hide",
+  },
+  {
+    id: "fare-seed-visible-1",
+    routeId: "permsite-presco",
+    routeLabel: "Permsite–Presco",
+    authorName: "Emeka",
+    amountCharged: 400,
+    note: "Afternoon bus refused change from ₦500 note near Presco junction.",
+    createdAt: new Date(Date.now() - 180 * 60 * 1000).toISOString(),
+    removedAt: null,
+    removedReason: null,
+    removalSource: null,
+  },
+];
+
+export const SEED_PREVIEW_GENERAL_COMPLAINTS: ComplaintModerationRecord[] = [
+  {
+    id: "gen-seed-hidden-1",
+    publicAuthorId: null,
+    authorLabel: "Anonymous",
+    category: "Hostel",
+    campusId: "permsite",
+    body: "Water pump behind Hostel B has not worked for 3 days.",
+    isAnonymous: true,
+    status: "open",
+    escalatedToModerator: false,
+    escalationNote: null,
+    plusoneCount: 14,
+    removedAt: new Date(Date.now() - 50 * 60 * 1000).toISOString(),
+    removedReason: "Spam",
+    removalSource: "admin_hide",
+    createdAt: new Date(Date.now() - 240 * 60 * 1000).toISOString(),
+    updatedAt: new Date(Date.now() - 50 * 60 * 1000).toISOString(),
+  },
+  {
+    id: "gen-seed-visible-1",
+    publicAuthorId: "preview-user-2",
+    authorLabel: "Adaeze",
+    category: "Facilities",
+    campusId: "ishieke",
+    body: "Lecture hall fan switch sparks when turned on during morning classes.",
+    isAnonymous: false,
+    status: "looking_at",
+    escalatedToModerator: true,
+    escalationNote: "Needs maintenance follow-up",
+    plusoneCount: 9,
+    removedAt: null,
+    removedReason: null,
+    removalSource: null,
+    createdAt: new Date(Date.now() - 360 * 60 * 1000).toISOString(),
+    updatedAt: new Date(Date.now() - 180 * 60 * 1000).toISOString(),
+  },
+];
+

@@ -1,7 +1,13 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
 import { getComplaintAuthorLabel, sortComplaintsBySupport } from "./complaints-utils";
-import type { ComplaintCategory, ComplaintRecord, ComplaintStatus } from "./types";
+import type {
+  ComplaintCategory,
+  ComplaintModerationRecord,
+  ComplaintRecord,
+  ComplaintRemovalSource,
+  ComplaintStatus,
+} from "./types";
 
 /**
  * Parameterized server-side reads for Step 10 Complaints.
@@ -124,3 +130,74 @@ export async function fetchMyComplaints(): Promise<MyComplaintRecord[]> {
     updatedAt: row.updated_at,
   }));
 }
+
+/**
+ * Fetches visible and hidden general complaints for active scoped admins and
+ * moderators via complaints_list_for_moderation(). Anonymous authors stay masked
+ * to NULL — moderators must use the audited lookup RPC to reveal an author.
+ */
+export async function fetchGeneralComplaintsForModeration(): Promise<
+  ComplaintModerationRecord[]
+> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return [];
+
+  const { data: rows, error } = await supabase.rpc("complaints_list_for_moderation");
+  if (error || !rows || !Array.isArray(rows) || rows.length === 0) return [];
+
+  const typed = rows as Array<{
+    id: string;
+    public_author_id: string | null;
+    category: string;
+    campus_id: string;
+    body: string;
+    is_anonymous: boolean;
+    status: string;
+    escalated_to_moderator: boolean;
+    escalation_note: string | null;
+    plusone_count: number;
+    removed_at: string | null;
+    removed_reason: string | null;
+    removal_source: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+
+  const publicAuthorIds = Array.from(
+    new Set(
+      typed
+        .filter((r) => !r.is_anonymous && r.public_author_id)
+        .map((r) => String(r.public_author_id))
+    )
+  );
+
+  const profiles =
+    publicAuthorIds.length > 0 ? await fetchPublicDisplayNames(publicAuthorIds) : [];
+  const nameMap = new Map(profiles.map((p) => [p.userId, p.displayName]));
+
+  return typed.map((row) => ({
+    id: row.id,
+    publicAuthorId: row.is_anonymous ? null : row.public_author_id,
+    authorLabel: getComplaintAuthorLabel(
+      Boolean(row.is_anonymous),
+      row.public_author_id ? nameMap.get(row.public_author_id) : null
+    ),
+    category: row.category as ComplaintCategory,
+    campusId: row.campus_id,
+    body: row.body,
+    isAnonymous: Boolean(row.is_anonymous),
+    status: row.status as ComplaintStatus,
+    escalatedToModerator: Boolean(row.escalated_to_moderator),
+    escalationNote: row.escalation_note ?? null,
+    plusoneCount: Number(row.plusone_count ?? 0),
+    removedAt: row.removed_at ?? null,
+    removedReason: row.removed_reason ?? null,
+    removalSource: (row.removal_source as ComplaintRemovalSource | null) ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+

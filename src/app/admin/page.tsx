@@ -9,6 +9,8 @@ import {
 } from "@/modules/profiles/profiles-service";
 import {
   fetchAdminDisputedNotices,
+  fetchAdminFareComplaints,
+  fetchAdminGeneralComplaints,
   fetchAdminReportGroups,
   fetchAdminSessionInfo,
   fetchMyAdminTempGrants,
@@ -29,6 +31,8 @@ async function AdminContent() {
         serverScope={scope}
         serverReportGroups={[]}
         serverDisputed={[]}
+        serverFareComplaints={[]}
+        serverGeneralComplaints={[]}
         serverFaculties={[]}
         serverDepartments={[]}
         serverTempGrants={[]}
@@ -37,20 +41,36 @@ async function AdminContent() {
     );
   }
 
-  const [reportGroups, disputed, faculties, departments, tempGrants] =
-    await Promise.all([
-      fetchAdminReportGroups(),
-      fetchAdminDisputedNotices(),
-      fetchActiveFaculties(),
-      fetchActiveDepartments(),
-      fetchMyAdminTempGrants(),
-    ]);
+  const canViewTransport =
+    scope.role === "moderator" || scope.modules.includes("transport");
+  const canViewComplaints =
+    scope.role === "moderator" || scope.modules.includes("complaints");
+
+  const [
+    reportGroups,
+    disputed,
+    fareComplaints,
+    generalComplaints,
+    faculties,
+    departments,
+    tempGrants,
+  ] = await Promise.all([
+    fetchAdminReportGroups(),
+    fetchAdminDisputedNotices(),
+    canViewTransport ? fetchAdminFareComplaints() : Promise.resolve([]),
+    canViewComplaints ? fetchAdminGeneralComplaints() : Promise.resolve([]),
+    fetchActiveFaculties(),
+    fetchActiveDepartments(),
+    fetchMyAdminTempGrants(),
+  ]);
 
   return (
     <AdminScreen
       serverScope={scope}
       serverReportGroups={reportGroups}
       serverDisputed={disputed}
+      serverFareComplaints={fareComplaints}
+      serverGeneralComplaints={generalComplaints}
       serverFaculties={faculties}
       serverDepartments={departments}
       serverTempGrants={tempGrants}

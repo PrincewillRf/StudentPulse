@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { HeaderYarnSlot } from "@/modules/messages/components/HeaderYarnSlot";
 import { BrandHeader } from "./BrandHeader";
 import { BottomNav, DesktopSideNav, TabletTopNav } from "./BottomNav";
 import { OfflineBanner } from "./StateViews";
@@ -15,20 +17,33 @@ export function AppShell({
   children: React.ReactNode;
   headerRight?: React.ReactNode;
 }) {
+  const yarnSlot = (
+    <Suspense fallback={null}>
+      <HeaderYarnSlot />
+    </Suspense>
+  );
+
+  const combinedRight = (
+    <div className="flex items-center gap-1">
+      {yarnSlot}
+      {headerRight}
+    </div>
+  );
+
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1200px] bg-[var(--bg)] lg:border-x lg:border-[var(--line)]">
-      <DesktopSideNav headerSlot={<BrandHeader />} />
+      <DesktopSideNav headerSlot={<BrandHeader rightSlot={yarnSlot} />} />
 
       <div className="flex min-w-0 flex-1 flex-col pb-[72px] md:pb-10">
         {/* Mobile header (< 768px) */}
         <div className="sticky top-0 z-20 md:hidden">
-          <BrandHeader rightSlot={headerRight} />
+          <BrandHeader rightSlot={combinedRight} />
         </div>
 
         {/* Tablet top header + horizontal nav (768px–1023px) */}
         <TabletTopNav
           brandSlot={<BrandHeader compact />}
-          rightSlot={headerRight}
+          rightSlot={combinedRight}
         />
 
         {/* Optional desktop right action bar (1024px+) */}

@@ -21,7 +21,7 @@ export const SEED_PREVIEW_MODULES: ModeratorModuleRow[] = [
   { id: "follow", label: "Follow", description: "Follows, For you feed, notifications", isEnabled: true, permissionSlot: "follow.manage", settings: {} },
   { id: "admin", label: "Admin", description: "Scoped admin moderation console", isEnabled: true, permissionSlot: "admin.access", settings: {} },
   { id: "moderator", label: "Moderator", description: "Moderator governance console", isEnabled: true, permissionSlot: "moderator.access", settings: {} },
-  { id: "messages", label: "Messages", description: "Reserved for future direct messaging (unbuilt in v1)", isEnabled: false, permissionSlot: "messages.moderate", settings: {} },
+  { id: "messages", label: "Yarn (Messages)", description: "Lightweight 1-on-1 text chats that auto-wipe after 24 hours (reported threads held for moderators). Kept OFF in v1.", isEnabled: false, permissionSlot: "messages.moderate", settings: { brand_name: "Yarn", retention_hours: 24, max_message_length: 500, daily_message_limit: 60 } },
 ];
 
 export const SEED_PREVIEW_ADMINS: ModeratorAdminRow[] = [
@@ -93,7 +93,34 @@ export const SEED_PREVIEW_AUDIT: ModeratorAuditRow[] = [
     isReversible: true,
     note: "Spam",
     createdAt: "2026-12-26T17:15:00Z",
-    totalCount: 2,
+    totalCount: 3,
+  },
+  {
+    logId: "preview-log-fare-1",
+    actorId: "preview-admin-1",
+    actorName: "Chidi (Preview Admin)",
+    actorRole: "admin",
+    action: "hide_fare_complaint",
+    targetModule: "transport",
+    targetTable: "transport_fare_complaints",
+    targetId: "fare-seed-hidden-1",
+    campusId: null,
+    beforeState: {
+      removed_at: null,
+      removed_by: null,
+      removed_reason: null,
+      removal_source: null,
+    },
+    afterState: {
+      removed_at: "2026-12-26T16:45:00Z",
+      removed_reason: "False info",
+      removal_source: "admin_hide",
+      decision: "hide",
+    },
+    isReversible: true,
+    note: "False info",
+    createdAt: "2026-12-26T16:45:00Z",
+    totalCount: 3,
   },
   {
     logId: "preview-log-2",
@@ -110,6 +137,6 @@ export const SEED_PREVIEW_AUDIT: ModeratorAuditRow[] = [
     isReversible: false,
     note: "Abuse investigation check",
     createdAt: "2026-12-26T16:10:00Z",
-    totalCount: 2,
+    totalCount: 3,
   },
 ];

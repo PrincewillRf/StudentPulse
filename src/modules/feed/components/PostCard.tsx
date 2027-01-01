@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { YarnInlineButton } from "@/modules/messages/components/YarnEntryPoints";
 import {
   formatNarrowedLine,
   formatPostAge,
@@ -55,12 +56,14 @@ export function PostCard({
   post,
   isLoggedIn,
   homeCampusId = null,
+  yarnEnabled = false,
   isPreview = false,
   onGuestPrompt,
 }: {
   post: FeedPost;
   isLoggedIn: boolean;
   homeCampusId?: string | null;
+  yarnEnabled?: boolean;
   isPreview?: boolean;
   onGuestPrompt?: (actionLabel: string) => void;
 }) {
@@ -128,8 +131,16 @@ export function PostCard({
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             {authorLabel ? (
-              <span className="truncate text-[14px] font-semibold text-[var(--text)]">
-                {authorLabel}
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1">
+                <span className="truncate text-[14px] font-semibold text-[var(--text)]">
+                  {authorLabel}
+                </span>
+                <YarnInlineButton
+                  targetUserId={post.authorId}
+                  targetDisplayName={authorLabel}
+                  yarnEnabled={yarnEnabled}
+                  isPreview={isPreview}
+                />
               </span>
             ) : null}
             <CampusDotLabel
@@ -239,7 +250,17 @@ export function PostCard({
               <span className="break-words">{lostLocation}</span>
             </span>
           ) : null}
-          {authorLabel ? <span>By {authorLabel}</span> : null}
+          {authorLabel ? (
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1">
+              <span>By {authorLabel}</span>
+              <YarnInlineButton
+                targetUserId={post.authorId}
+                targetDisplayName={authorLabel}
+                yarnEnabled={yarnEnabled}
+                isPreview={isPreview}
+              />
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -266,14 +287,43 @@ export function PostCard({
               <span className="break-words">{dealLocation}</span>
             </span>
           ) : null}
-          {authorLabel ? <span>Shared by {authorLabel}</span> : null}
+          {authorLabel ? (
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1">
+              <span>Shared by {authorLabel}</span>
+              <YarnInlineButton
+                targetUserId={post.authorId}
+                targetDisplayName={authorLabel}
+                yarnEnabled={yarnEnabled}
+                isPreview={isPreview}
+              />
+            </span>
+          ) : null}
         </div>
       ) : null}
 
       {/* Event author footnote */}
       {isEvent && authorLabel ? (
-        <p className="mt-2.5 text-[13px] text-[var(--text-soft)]">
-          Posted by {authorLabel}
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-1 text-[13px] text-[var(--text-soft)]">
+          <span>Posted by {authorLabel}</span>
+          <YarnInlineButton
+            targetUserId={post.authorId}
+            targetDisplayName={authorLabel}
+            yarnEnabled={yarnEnabled}
+            isPreview={isPreview}
+          />
+        </p>
+      ) : null}
+
+      {/* Notice author + Yarn button (shown when Yarn is ON so every post has it after the author name) */}
+      {isNotice && yarnEnabled && authorLabel ? (
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-1 text-[13px] text-[var(--text-soft)]">
+          <span>Posted by {authorLabel}</span>
+          <YarnInlineButton
+            targetUserId={post.authorId}
+            targetDisplayName={authorLabel}
+            yarnEnabled={yarnEnabled}
+            isPreview={isPreview}
+          />
         </p>
       ) : null}
 
@@ -306,12 +356,14 @@ export function PostCard({
 
   return (
     <div className={`transition-colors ${wrapperClasses}`}>
-      <Link
-        href={`/posts/${post.id}`}
-        className="block transition-colors hover:bg-[var(--surface-info)]/40 focus-visible:outline-offset-[-2px]"
-      >
-        {articleContent}
-      </Link>
+      <div className="relative">
+        <Link
+          href={`/posts/${post.id}`}
+          aria-label={`Open post${authorLabel ? ` by ${authorLabel}` : ""}: ${post.body.slice(0, 80)}`}
+          className="absolute inset-0 z-0 transition-colors hover:bg-[var(--surface-info)]/40 focus-visible:outline-offset-[-2px]"
+        />
+        <div className="pointer-events-none relative z-10">{articleContent}</div>
+      </div>
 
       {isNotice ? (
         <div className="px-4 pb-4 sm:px-5">

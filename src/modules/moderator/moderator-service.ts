@@ -1,6 +1,12 @@
+import { fetchGeneralComplaintsForModeration } from "@/modules/complaints/complaints-service";
+import type { ComplaintModerationRecord } from "@/modules/complaints/types";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
 import { fetchModules, fetchMyRole } from "@/modules/core/core-service";
 import type { TempGrantDurationHours, TempGrantStatus } from "@/modules/core/types";
+import { fetchReportedYarnThreads } from "@/modules/messages/messages-service";
+import type { ReportedYarnThreadRow } from "@/modules/messages/types";
+import { fetchFareComplaintsForModeration } from "@/modules/transport/transport-service";
+import type { FareComplaintModerationRecord } from "@/modules/transport/types";
 import {
   AUDIT_PAGE_SIZE,
   type EscalatedComplaintRow,
@@ -175,3 +181,21 @@ export async function fetchEscalatedComplaints(): Promise<EscalatedComplaintRow[
     removedAt: row.removed_at ? String(row.removed_at) : null,
   }));
 }
+
+export async function fetchModeratorFareComplaints(): Promise<
+  FareComplaintModerationRecord[]
+> {
+  return fetchFareComplaintsForModeration();
+}
+
+export async function fetchModeratorGeneralComplaints(): Promise<
+  ComplaintModerationRecord[]
+> {
+  return fetchGeneralComplaintsForModeration();
+}
+
+export async function fetchModeratorReportedYarns(): Promise<ReportedYarnThreadRow[]> {
+  return fetchReportedYarnThreads();
+}
+
+

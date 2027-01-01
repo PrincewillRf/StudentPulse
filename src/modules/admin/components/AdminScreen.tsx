@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
+import { ComplaintsModerationPanel } from "@/modules/complaints/components/ComplaintsModerationPanel";
+import type { ComplaintModerationRecord } from "@/modules/complaints/types";
 import { REPORT_REASONS, type ModerationReportGroup, type ReportReason } from "@/modules/reports/types";
 import { ReportQueueList } from "@/modules/reports/components/ReportQueueList";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
+import type { FareComplaintModerationRecord } from "@/modules/transport/types";
 import {
   loadPreviewDepartments,
   loadPreviewFaculties,
@@ -30,6 +33,8 @@ import {
 import {
   PREVIEW_ADMIN_SCOPE,
   SEED_PREVIEW_DISPUTED,
+  SEED_PREVIEW_FARE_COMPLAINTS,
+  SEED_PREVIEW_GENERAL_COMPLAINTS,
   SEED_PREVIEW_REPORT_GROUPS,
 } from "../preview-store";
 import {
@@ -57,7 +62,7 @@ function formatGrantExpiry(iso: string | null, nowMs: number): string {
   return `Ends in ${days}d ${hrs % 24}h`;
 }
 
-type AdminTab = "queue" | "names" | "request";
+type AdminTab = "queue" | "complaints" | "names" | "request";
 
 const TEMP_PRIVILEGE_OPTIONS = [
   { value: "send_password_reset", label: "Send password reset link to a student" },
@@ -78,6 +83,8 @@ export function AdminScreen({
   serverScope,
   serverReportGroups,
   serverDisputed,
+  serverFareComplaints = [],
+  serverGeneralComplaints = [],
   serverFaculties,
   serverDepartments,
   serverTempGrants = [],
@@ -86,6 +93,8 @@ export function AdminScreen({
   serverScope: AdminScopeBannerInfo | null;
   serverReportGroups: ModerationReportGroup[];
   serverDisputed: DisputedNoticeItem[];
+  serverFareComplaints?: FareComplaintModerationRecord[];
+  serverGeneralComplaints?: ComplaintModerationRecord[];
   serverFaculties: FacultyRecord[];
   serverDepartments: DepartmentRecord[];
   serverTempGrants?: AdminTempGrantRow[];
@@ -102,6 +111,12 @@ export function AdminScreen({
   );
   const [disputed, setDisputed] = useState<DisputedNoticeItem[]>(
     isPreview ? SEED_PREVIEW_DISPUTED : serverDisputed
+  );
+  const [fareComplaints, setFareComplaints] = useState<FareComplaintModerationRecord[]>(
+    isPreview ? SEED_PREVIEW_FARE_COMPLAINTS : serverFareComplaints
+  );
+  const [generalComplaints, setGeneralComplaints] = useState<ComplaintModerationRecord[]>(
+    isPreview ? SEED_PREVIEW_GENERAL_COMPLAINTS : serverGeneralComplaints
   );
   const [faculties, setFaculties] = useState<FacultyRecord[]>(
     isPreview ? loadPreviewFaculties() : serverFaculties
@@ -159,6 +174,23 @@ export function AdminScreen({
     () => (effectiveScope ? filterByAdminCampusScope(departments, effectiveScope) : []),
     [departments, effectiveScope]
   );
+  const scopedGeneralComplaints = useMemo(
+    () => (effectiveScope ? filterByAdminCampusScope(generalComplaints, effectiveScope) : []),
+    [generalComplaints, effectiveScope]
+  );
+  const canViewTransport = Boolean(
+    effectiveScope &&
+      (effectiveScope.role === "moderator" || effectiveScope.modules.includes("transport"))
+  );
+  const canViewComplaints = Boolean(
+    effectiveScope &&
+      (effectiveScope.role === "moderator" || effectiveScope.modules.includes("complaints"))
+  );
+  const visibleFareComplaints = canViewTransport ? fareComplaints : [];
+  const visibleGeneralComplaints = canViewComplaints ? scopedGeneralComplaints : [];
+  const hiddenComplaintsCount =
+    visibleFareComplaints.filter((c) => Boolean(c.removedAt)).length +
+    visibleGeneralComplaints.filter((c) => Boolean(c.removedAt)).length;
 
   const activeNameList = nameKind === "faculty" ? scopedFaculties : scopedDepartments;
 
@@ -456,17 +488,35 @@ export function AdminScreen({
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="flex border-b border-[var(--line)] px-2"
+        className="flex overflow-x-auto border-b border-[var(--line)] px-2"
       >
         {(
           effectiveScope.role === "admin"
             ? ([
                 { id: "queue", label: `Queue (${totalQueueCount})` },
+                ...(canViewTransport || canViewComplaints
+                  ? [
+                      {
+                        id: "complaints" as const,
+                        label:
+                          hiddenComplaintsCount > 0
+                            ? `Complaints (${hiddenComplaintsCount} hidden)`
+                            : "Complaints",
+                      },
+                    ]
+                  : []),
                 { id: "names", label: "Names" },
                 { id: "request", label: "Request access" },
               ] as const)
             : ([
                 { id: "queue", label: `Queue (${totalQueueCount})` },
+                {
+                  id: "complaints",
+                  label:
+                    hiddenComplaintsCount > 0
+                      ? `Complaints (${hiddenComplaintsCount} hidden)`
+                      : "Complaints",
+                },
                 { id: "names", label: "Names" },
               ] as const)
         ).map((t) => {
@@ -481,7 +531,7 @@ export function AdminScreen({
                 setTab(t.id);
                 setStatusMsg(null);
               }}
-              className={`relative min-h-[44px] cursor-pointer px-4 text-[15px] ${
+              className={`relative min-h-[44px] shrink-0 cursor-pointer px-4 text-[15px] ${
                 active
                   ? "font-semibold text-[var(--brand-accent-text)]"
                   : "text-[var(--text-soft)] hover:text-[var(--text)]"
@@ -608,6 +658,17 @@ export function AdminScreen({
             </ul>
           </div>
         )
+      ) : tab === "complaints" ? (
+        <div className="px-4 py-4">
+          <ComplaintsModerationPanel
+            actorRole={effectiveScope.role}
+            isPreview={isPreview}
+            fareComplaints={visibleFareComplaints}
+            generalComplaints={visibleGeneralComplaints}
+            onFareComplaintsChange={setFareComplaints}
+            onGeneralComplaintsChange={setGeneralComplaints}
+          />
+        </div>
       ) : tab === "request" ? (
         <div className="space-y-6 px-4 py-4">
           {/* Active granted privileges & action controls */}

@@ -7,7 +7,10 @@ import {
   fetchEscalatedComplaints,
   fetchModeratorAdmins,
   fetchModeratorAuditLog,
+  fetchModeratorFareComplaints,
+  fetchModeratorGeneralComplaints,
   fetchModeratorModules,
+  fetchModeratorReportedYarns,
   fetchModeratorTempGrants,
   fetchPurgePreviewCounts,
   getServerTimestampMs,
@@ -34,6 +37,9 @@ async function ModeratorContent() {
         serverGrants={[]}
         serverAudit={[]}
         serverEscalatedComplaints={[]}
+        serverFareComplaints={[]}
+        serverGeneralComplaints={[]}
+        serverReportedYarns={[]}
         serverReports={[]}
         serverPurgePreview={{
           posts: 0,
@@ -47,16 +53,29 @@ async function ModeratorContent() {
     );
   }
 
-  const [modules, admins, grants, audit, escalatedComplaints, reports, purgePreview] =
-    await Promise.all([
-      fetchModeratorModules(),
-      fetchModeratorAdmins(),
-      fetchModeratorTempGrants(),
-      fetchModeratorAuditLog({ limit: AUDIT_PAGE_SIZE, offset: 0 }),
-      fetchEscalatedComplaints(),
-      fetchModerationReportGroups("open"),
-      fetchPurgePreviewCounts(),
-    ]);
+  const [
+    modules,
+    admins,
+    grants,
+    audit,
+    escalatedComplaints,
+    fareComplaints,
+    generalComplaints,
+    reportedYarns,
+    reports,
+    purgePreview,
+  ] = await Promise.all([
+    fetchModeratorModules(),
+    fetchModeratorAdmins(),
+    fetchModeratorTempGrants(),
+    fetchModeratorAuditLog({ limit: AUDIT_PAGE_SIZE, offset: 0 }),
+    fetchEscalatedComplaints(),
+    fetchModeratorFareComplaints(),
+    fetchModeratorGeneralComplaints(),
+    fetchModeratorReportedYarns(),
+    fetchModerationReportGroups("open"),
+    fetchPurgePreviewCounts(),
+  ]);
 
   return (
     <ModeratorScreen
@@ -67,6 +86,9 @@ async function ModeratorContent() {
       serverGrants={grants}
       serverAudit={audit}
       serverEscalatedComplaints={escalatedComplaints}
+      serverFareComplaints={fareComplaints}
+      serverGeneralComplaints={generalComplaints}
+      serverReportedYarns={reportedYarns}
       serverReports={reports}
       serverPurgePreview={purgePreview}
     />

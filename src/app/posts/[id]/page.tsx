@@ -10,6 +10,7 @@ import { fetchCommentsForPost } from "@/modules/comments/comments-service";
 import { CommentsSection } from "@/modules/comments/components/CommentsSection";
 import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
 import { FollowButton } from "@/modules/follow/components/FollowButton";
+import { fetchIsYarnEnabled } from "@/modules/messages/messages-service";
 
 export const metadata: Metadata = { title: "Post" };
 
@@ -19,19 +20,22 @@ async function PostDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [post, comments, homeCampusId, isFollowing, isSaved] = await Promise.all([
-    fetchFeedPostById(id),
-    fetchCommentsForPost(id),
-    fetchMyHomeCampusId(),
-    fetchIsFollowingTarget("post", id),
-    fetchIsItemSaved("post", id),
-  ]);
+  const [post, comments, homeCampusId, isFollowing, isSaved, yarnEnabled] =
+    await Promise.all([
+      fetchFeedPostById(id),
+      fetchCommentsForPost(id),
+      fetchMyHomeCampusId(),
+      fetchIsFollowingTarget("post", id),
+      fetchIsItemSaved("post", id),
+      fetchIsYarnEnabled(),
+    ]);
 
   return (
     <PostDetailView
       postId={id}
       serverPost={post}
       homeCampusId={homeCampusId}
+      yarnEnabled={yarnEnabled}
       followSlot={
         post ? (
           <div className="flex items-center gap-1.5">

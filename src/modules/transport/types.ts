@@ -52,6 +52,8 @@ export interface RouteFareSummary {
   hasEnoughVotes: boolean;
 }
 
+export type ComplaintRemovalSource = "author_delete" | "admin_hide" | "moderator_hide";
+
 export interface FareComplaintRecord {
   id: string;
   routeId: string;
@@ -61,3 +63,10 @@ export interface FareComplaintRecord {
   note: string;
   createdAt: string;
 }
+
+export interface FareComplaintModerationRecord extends FareComplaintRecord {
+  removedAt: string | null;
+  removedReason: string | null;
+  removalSource: ComplaintRemovalSource | null;
+}
+

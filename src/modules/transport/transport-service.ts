@@ -4,6 +4,8 @@ import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
 import { formatFareRangeSummary, getLagosDateString, summarizeRouteFares } from "./fare-utils";
 import {
   DEFAULT_TRANSPORT_ROUTES,
+  type ComplaintRemovalSource,
+  type FareComplaintModerationRecord,
   type FareComplaintRecord,
   type RouteFareSummary,
   type TransportRoute,
@@ -173,3 +175,59 @@ export async function fetchFareComplaints(
     createdAt: row.created_at,
   }));
 }
+
+/**
+ * Fetches both visible and hidden fare complaints for active transport admins
+ * and moderators. Authorized in Postgres via transport_complaints_read RLS.
+ */
+export async function fetchFareComplaintsForModeration(
+  limit = 100
+): Promise<FareComplaintModerationRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const canModerate = await fetchCanModerateTransport();
+  if (!canModerate) return [];
+
+  const [{ data: rows, error }, routes] = await Promise.all([
+    supabase
+      .from("transport_fare_complaints")
+      .select(
+        "id, route_id, author_id, amount_charged, note, removed_at, removed_reason, removal_source, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    fetchTransportRoutes(),
+  ]);
+
+  if (error || !rows || rows.length === 0) return [];
+
+  const routeMap = new Map(routes.map((r) => [r.id, r.label]));
+  const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
+  const profiles = await fetchPublicDisplayNames(authorIds);
+  const nameMap = new Map(profiles.map((p) => [p.userId, p.displayName]));
+
+  const mapped: FareComplaintModerationRecord[] = rows.map((row) => ({
+    id: row.id,
+    routeId: row.route_id,
+    routeLabel: routeMap.get(row.route_id) ?? row.route_id,
+    authorName: nameMap.get(row.author_id) ?? "Student",
+    amountCharged: row.amount_charged,
+    note: row.note,
+    createdAt: row.created_at,
+    removedAt: row.removed_at ?? null,
+    removedReason: row.removed_reason ?? null,
+    removalSource: (row.removal_source as ComplaintRemovalSource | null) ?? null,
+  }));
+
+  // Show hidden complaints first so admins/moderators spot Undo / Keep hidden reviews immediately.
+  return mapped.sort((a, b) => {
+    const aHidden = a.removedAt ? 0 : 1;
+    const bHidden = b.removedAt ? 0 : 1;
+    if (aHidden !== bHidden) return aHidden - bHidden;
+    const aTime = Date.parse(a.removedAt ?? a.createdAt) || 0;
+    const bTime = Date.parse(b.removedAt ?? b.createdAt) || 0;
+    return bTime - aTime;
+  });
+}
+

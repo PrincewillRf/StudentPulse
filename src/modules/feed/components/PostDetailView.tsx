@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useMemo, useState } from "react";
 import { io } from "next/cache";
 import { useAuth } from "@/modules/core/auth-context";
+import { YarnInlineButton } from "@/modules/messages/components/YarnEntryPoints";
 import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import { deleteOwnPostAction, editOwnPostAction } from "../feed-actions";
 import {
@@ -28,12 +29,14 @@ export function PostDetailView({
   postId,
   serverPost,
   homeCampusId = null,
+  yarnEnabled = false,
   commentsSlot,
   followSlot,
 }: {
   postId: string;
   serverPost: FeedPost | null;
   homeCampusId?: string | null;
+  yarnEnabled?: boolean;
   commentsSlot?: React.ReactNode;
   followSlot?: React.ReactNode;
 }) {
@@ -192,7 +195,15 @@ export function PostDetailView({
                 ? "Found"
                 : getPostTypeLabel(post.type)}
             </span>
-            <span>by {post.authorName}</span>
+            <span className="inline-flex flex-wrap items-center gap-x-1">
+              <span>by {post.authorName}</span>
+              <YarnInlineButton
+                targetUserId={post.authorId}
+                targetDisplayName={post.authorName}
+                yarnEnabled={yarnEnabled}
+                isPreview={isPreview}
+              />
+            </span>
           </div>
           <div className="flex items-center gap-1">
             {followSlot}

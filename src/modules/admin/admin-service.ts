@@ -4,9 +4,13 @@ import {
   fetchMyRole,
   fetchMyTempGrants,
 } from "@/modules/core/core-service";
+import { fetchGeneralComplaintsForModeration } from "@/modules/complaints/complaints-service";
+import type { ComplaintModerationRecord } from "@/modules/complaints/types";
 import { fetchDisputedNotices } from "@/modules/feed/feed-service";
 import type { DisputedNoticeItem } from "@/modules/feed/types";
 import { fetchModerationReportGroups } from "@/modules/reports/reports-service";
+import { fetchFareComplaintsForModeration } from "@/modules/transport/transport-service";
+import type { FareComplaintModerationRecord } from "@/modules/transport/types";
 import type {
   ModerationReportGroup,
   ReportReason,
@@ -120,3 +124,23 @@ export function getAdminTimestampMs(): number {
 export async function fetchMyAdminTempGrants(): Promise<AdminTempGrantRow[]> {
   return fetchMyTempGrants(25);
 }
+
+/**
+ * Reuse transport module's named interface for fare complaints (visible + hidden).
+ */
+export async function fetchAdminFareComplaints(): Promise<
+  FareComplaintModerationRecord[]
+> {
+  return fetchFareComplaintsForModeration();
+}
+
+/**
+ * Reuse complaints module's named interface for general complaints (visible + hidden).
+ * Anonymous authors remain strictly masked to NULL inside Postgres.
+ */
+export async function fetchAdminGeneralComplaints(): Promise<
+  ComplaintModerationRecord[]
+> {
+  return fetchGeneralComplaintsForModeration();
+}
+

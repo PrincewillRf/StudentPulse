@@ -10,15 +10,17 @@ import { fetchFeedPostsPage } from "@/modules/feed/feed-service";
 import { FeedScreen } from "@/modules/feed/components/FeedScreen";
 import { fetchMyFollowLookupSets } from "@/modules/follow/follow-service";
 import type { FollowLookupSets } from "@/modules/follow/types";
+import { fetchIsYarnEnabled } from "@/modules/messages/messages-service";
 
 async function FeedContent() {
-  const [feedPage, homeCampusId, faculties, departments, followSets] =
+  const [feedPage, homeCampusId, faculties, departments, followSets, yarnEnabled] =
     await Promise.all([
       fetchFeedPostsPage({ limit: 20 }),
       fetchMyHomeCampusId(),
       fetchActiveFaculties(),
       fetchActiveDepartments(),
       fetchMyFollowLookupSets(),
+      fetchIsYarnEnabled(),
     ]);
 
   return (
@@ -30,6 +32,7 @@ async function FeedContent() {
       faculties={faculties}
       departments={departments}
       followSets={followSets as FollowLookupSets}
+      yarnEnabled={yarnEnabled}
     />
   );
 }
