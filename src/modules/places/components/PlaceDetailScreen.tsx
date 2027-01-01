@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CAMPUSES } from "@/modules/core/config";
 import { useAuth } from "@/modules/core/auth-context";
+import { ShareButton } from "@/modules/core/components/ShareButton";
 import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import {
   setPlaceVerifiedAction,
@@ -267,6 +268,13 @@ export function PlaceDetailScreen({
             >
               Changed
             </button>
+            {!isPreview ? (
+              <ShareButton
+                path={`/places/${place.id}`}
+                title={place.name}
+                text={`${place.name} — ${place.category} (${campus?.label ?? place.campusId}). ${place.spot}`}
+              />
+            ) : null}
             {canVerifyPlace ? (
               <button
                 type="button"

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useMemo, useState } from "react";
 import { io } from "next/cache";
 import { useAuth } from "@/modules/core/auth-context";
+import { ShareButton } from "@/modules/core/components/ShareButton";
 import { YarnInlineButton } from "@/modules/messages/components/YarnEntryPoints";
 import { ReportDialog } from "@/modules/reports/components/ReportDialog";
 import { deleteOwnPostAction, editOwnPostAction } from "../feed-actions";
@@ -205,8 +206,16 @@ export function PostDetailView({
               />
             </span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {followSlot}
+            {!isPreview ? (
+              <ShareButton
+                compact
+                path={`/posts/${post.id}`}
+                title={`StudentPulse ${getPostTypeLabel(post.type)}`}
+                text={post.body}
+              />
+            ) : null}
             <span className="shrink-0">{formatPostAge(post.createdAt)}</span>
             {!isAuthor ? (
               <div className="relative">

@@ -11,8 +11,28 @@ import { FollowButton } from "@/modules/follow/components/FollowButton";
 import { fetchIsItemSaved } from "@/modules/profiles/profiles-service";
 import { SaveButton } from "@/modules/profiles/components/SaveButton";
 import { fetchAdminSessionInfo } from "@/modules/admin/admin-service";
+import { formatShareExcerpt } from "@/modules/core/share-utils";
 
-export const metadata: Metadata = { title: "Place details" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const { place } = await fetchPlaceDetail(id);
+  if (!place) {
+    return { title: "Place details" };
+  }
+  const description = formatShareExcerpt(
+    `${place.category} · ${place.spot}${place.priceNote ? ` · ${place.priceNote}` : ""}`,
+    140
+  );
+  return {
+    title: place.name,
+    description,
+    openGraph: { title: `${place.name} — StudentPulse`, description, type: "website" },
+  };
+}
 
 async function PlaceDetailContent({ params }: { params: Promise<{ id: string }> }) {
   await io();

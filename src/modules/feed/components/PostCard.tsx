@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ShareButton } from "@/modules/core/components/ShareButton";
 import { YarnInlineButton } from "@/modules/messages/components/YarnEntryPoints";
 import {
   formatNarrowedLine,
@@ -381,7 +382,7 @@ export function PostCard({
       ) : null}
 
       {post.lostContact && !isLoggedIn && onGuestPrompt ? (
-        <div className="px-4 pb-4 sm:px-5">
+        <div className="px-4 pb-2 sm:px-5">
           <button
             type="button"
             onClick={() => onGuestPrompt("view contact")}
@@ -391,6 +392,15 @@ export function PostCard({
           </button>
         </div>
       ) : null}
+
+      <div className="flex justify-end px-3 pb-2 sm:px-4">
+        <ShareButton
+          compact
+          path={`/posts/${post.id}`}
+          title={isNotice ? "StudentPulse Notice" : isEvent ? "StudentPulse Event" : isDeal ? "StudentPulse Deal" : isLost ? (isFound ? "StudentPulse Found" : "StudentPulse Lost") : "StudentPulse Post"}
+          text={post.body}
+        />
+      </div>
     </div>
   );
 }

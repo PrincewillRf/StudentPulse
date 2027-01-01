@@ -1,11 +1,12 @@
 # Module: `follow`
 
-> **Status:** Implemented — not fully live-verified (`0012_follow.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** internal `follow_create_notification()` wired for auto-hidden/admin-hidden content and temp-grant limits; `For you` tab is hidden from guests. Pending live follow & notification testing.
+> **Status:** Implemented — not fully live-verified (`0012_follow.sql` and `0015` applied on `studentpulse-dev`). **Stabilisation (27 Dec 2026):** internal `follow_create_notification()` wired for auto-hidden/admin-hidden content and temp-grant limits; `For you` tab is hidden from guests. **Section 3.7 Stage 1 (GAP-03):** added `HeaderNotificationsSlot` bell + unread badge in the persistent app header (`AppShell`). Pending live follow & notification testing.
 
 ## What it does
 - Logged-in students can follow or unfollow **departments**, **levels** (`100L–500L`), **campuses**, **places**, and **posts** — **never individual students** (enforced by a Postgres `CHECK` constraint).
 - Powers the live **“For you”** tab on the Feed (`/`) using `fetchMyFollowLookupSets()` + `matchesForYouPost()`.
-- In-app **Following & notifications** screen (`/notifications`) linked from `/me` with an unread count badge; supports marking single or all notifications as read.
+- Persistent header bell (`HeaderNotificationsSlot`) displays an unread count badge (capped at `9+`) for signed-in users linking to `/notifications`.
+- In-app **Following & notifications** screen (`/notifications`) linked from `/me` and the header bell; supports marking single or all notifications as read.
 - Reusable **`FollowButton`** (optimistic toggle with rollback; guest login prompt) wired into **Post detail (`/posts/[id]`)** and **Place detail (`/places/[id]`)**.
 
 ## Files in this module
@@ -14,7 +15,7 @@
 - `follow-service.ts` — parameterized reads (`follow_follows`, `follow_notifications`, unread count).
 - `follow-actions.ts` — Server Actions calling `follow_toggle`, `follow_mark_notification_read`, and `follow_mark_all_notifications_read`.
 - `preview-store.ts` — sample data used solely when `.env.local` is absent.
-- `components/` — `FollowButton`, `NotificationsScreen`.
+- `components/` — `FollowButton`, `NotificationsScreen`, `HeaderNotificationsSlot`.
 - `step11.test.ts` — Vitest unit tests.
 
 ## Data it owns
@@ -22,7 +23,7 @@
 - `follow_notifications` (`link_path` restricted to relative `/...` paths)
 
 ## Contract
-- **Offers other modules:** `fetchMyFollowLookupSets()`, `fetchIsFollowingTarget()`, `fetchUnreadNotificationCount()`, `hasAnyFeedFollows()`, `matchesForYouPost()`, `FollowButton`, `NotificationsScreen`. In SQL: `follow_create_notification()` (internal server/RPC use only).
+- **Offers other modules:** `fetchMyFollowLookupSets()`, `fetchIsFollowingTarget()`, `fetchUnreadNotificationCount()`, `hasAnyFeedFollows()`, `matchesForYouPost()`, `FollowButton`, `NotificationsScreen`, `HeaderNotificationsSlot`. In SQL: `follow_create_notification()` (internal server/RPC use only).
 - **Needs from core / other modules:** `core` (`core_current_user_id()`, `core_is_module_enabled('follow')`, `CAMPUSES`, `useAuth()`), `profiles` (`fetchActiveDepartments()`).
 - **Tables owned:** `follow_follows`, `follow_notifications`.
 

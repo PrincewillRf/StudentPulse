@@ -12,7 +12,25 @@ import {
 } from "@/modules/transport/transport-service";
 import { RouteDetailScreen } from "@/modules/transport/components/RouteDetailScreen";
 
-export const metadata: Metadata = { title: "Route fare" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const routes = await fetchTransportRoutes();
+  const route = routes.find((r) => r.id === slug);
+  if (!route) {
+    return { title: "Route fare" };
+  }
+  const title = `${route.label} fare`;
+  const description = `Check and report the latest student fare for ${route.label} on StudentPulse.`;
+  return {
+    title,
+    description,
+    openGraph: { title: `${title} — StudentPulse`, description, type: "website" },
+  };
+}
 
 async function RouteDetailContent({
   params,

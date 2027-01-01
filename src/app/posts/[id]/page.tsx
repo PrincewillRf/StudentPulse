@@ -11,8 +11,31 @@ import { CommentsSection } from "@/modules/comments/components/CommentsSection";
 import { fetchIsFollowingTarget } from "@/modules/follow/follow-service";
 import { FollowButton } from "@/modules/follow/components/FollowButton";
 import { fetchIsYarnEnabled } from "@/modules/messages/messages-service";
+import { formatShareExcerpt } from "@/modules/core/share-utils";
+import { getPostTypeLabel } from "@/modules/feed/feed-utils";
 
-export const metadata: Metadata = { title: "Post" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const post = await fetchFeedPostById(id);
+  if (!post || post.removedAt) {
+    return { title: "Post" };
+  }
+  const typeLabel =
+    post.type === "lost" && post.lostKind === "found"
+      ? "Found"
+      : getPostTypeLabel(post.type);
+  const title = `${typeLabel} — StudentPulse`;
+  const description = formatShareExcerpt(post.body, 140) || "Campus update on StudentPulse.";
+  return {
+    title: typeLabel,
+    description,
+    openGraph: { title, description, type: "article" },
+  };
+}
 
 async function PostDetailContent({
   params,

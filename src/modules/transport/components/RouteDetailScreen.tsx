@@ -5,6 +5,7 @@ import { use, useMemo, useState } from "react";
 import { io } from "next/cache";
 import { useAuth } from "@/modules/core/auth-context";
 import { CAMPUSES } from "@/modules/core/config";
+import { ShareButton } from "@/modules/core/components/ShareButton";
 import { EmptyState } from "@/modules/core/components/StateViews";
 import { castFareVoteAction, submitFareComplaintAction } from "../transport-actions";
 import {
@@ -299,20 +300,34 @@ export function RouteDetailScreen({
 
       {/* Route header & current fare */}
       <section className="rounded-[12px] bg-[var(--surface-info)] p-4">
-        <div className="flex flex-wrap items-center gap-1.5 text-[18px] font-semibold text-[var(--text)]">
-          {fromCampus ? (
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: fromCampus.dotColorVar }}
-              aria-hidden="true"
-            />
-          ) : null}
-          <h1>{route.label}</h1>
-          {toCampus ? (
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: toCampus.dotColorVar }}
-              aria-hidden="true"
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-[18px] font-semibold text-[var(--text)]">
+            {fromCampus ? (
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: fromCampus.dotColorVar }}
+                aria-hidden="true"
+              />
+            ) : null}
+            <h1>{route.label}</h1>
+            {toCampus ? (
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: toCampus.dotColorVar }}
+                aria-hidden="true"
+              />
+            ) : null}
+          </div>
+          {!isPreview ? (
+            <ShareButton
+              compact
+              path={`/transport/${route.id}`}
+              title={`${route.label} fare`}
+              text={
+                summary.hasEnoughVotes && summary.currentFare !== null
+                  ? `Latest student-reported fare for ${route.label}: ${formatNaira(summary.currentFare)} (${summary.voteCount} votes).`
+                  : `Check and vote on the latest fare for ${route.label} on StudentPulse.`
+              }
             />
           ) : null}
         </div>
