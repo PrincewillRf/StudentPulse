@@ -237,3 +237,51 @@ export async function moderatorPurgeExpiredYarnAction(): Promise<
     deletedThreads: Number(obj.deleted_threads ?? 0),
   };
 }
+
+/**
+ * Polled by the Yarn screen and header badge. Returns per-thread unread
+ * counts plus their total. Guests get zeros; a pending 0024 migration returns
+ * ok:false so the client keeps its last good state instead of clearing badges.
+ */
+export async function getYarnUnreadCountsAction(): Promise<
+  | { ok: true; counts: Record<string, number>; total: number }
+  | { ok: false; message: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { ok: true, counts: {}, total: 0 };
+
+  const { data, error } = await supabase.rpc("messages_thread_unread_counts");
+  if (error || !Array.isArray(data)) {
+    return { ok: false, message: error?.message || "Yarn unread state unavailable." };
+  }
+
+  const counts: Record<string, number> = {};
+  for (const row of data as Record<string, unknown>[]) {
+    counts[String(row.thread_id)] = Number(row.unread_count ?? 0);
+  }
+  const total = Object.values(counts).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  return { ok: true, counts, total };
+}
+
+/** Marks a Yarn thread read up to now for the caller (migration 0024). */
+export async function markYarnThreadReadAction(
+  threadId: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const cleanId = threadId.trim();
+  if (!cleanId) return { ok: false, message: "Invalid conversation." };
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase is not configured yet." };
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { ok: false, message: "Log in required." };
+
+  const { error } = await supabase.rpc("messages_mark_thread_read", {
+    p_thread_id: cleanId,
+  });
+  if (error) return { ok: false, message: error.message || "Could not update read state." };
+  return { ok: true };
+}

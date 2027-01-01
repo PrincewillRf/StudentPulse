@@ -3,6 +3,11 @@ export const YARN_MAX_MESSAGE_LENGTH = 500;
 export const YARN_DAILY_MESSAGE_LIMIT = 60;
 export const YARN_RETENTION_HOURS = 24;
 
+/** Polling cadence (ms). Kept conservative for low-bandwidth pilot devices. */
+export const YARN_THREAD_POLL_INTERVAL_MS = 7000;
+export const YARN_UNREAD_POLL_INTERVAL_MS = 20000;
+export const YARN_HEADER_POLL_INTERVAL_MS = 30000;
+
 export interface YarnRecipientOption {
   userId: string;
   displayName: string;
@@ -27,6 +32,14 @@ export interface YarnMessageRecord {
   body: string;
   createdAt: string;
   expiresAt: string;
+}
+
+/** threadId -> unread incoming message count. */
+export type YarnUnreadCounts = Record<string, number>;
+
+export interface YarnUnreadState {
+  total: number;
+  counts: YarnUnreadCounts;
 }
 
 export interface ReportedYarnThreadRow {

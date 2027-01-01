@@ -8,6 +8,7 @@ import {
   fetchIsYarnEnabled,
   fetchMyYarnThreads,
   fetchYarnMessages,
+  fetchYarnUnreadCounts,
   getYarnTimestampMs,
 } from "@/modules/messages/messages-service";
 import { YarnScreen } from "@/modules/messages/components/YarnScreen";
@@ -34,6 +35,8 @@ async function YarnContent({
   const uid = userRes?.data.user?.id ?? null;
 
   const threads = isEnabled && uid ? await fetchMyYarnThreads() : [];
+  const initialUnreadByThread: Record<string, number> =
+    isEnabled && uid ? await fetchYarnUnreadCounts() : {};
 
   const rawTo = resolvedParams.to?.trim() ?? "";
   const rawName = resolvedParams.name?.trim().slice(0, 60) || "Student";
@@ -61,6 +64,7 @@ async function YarnContent({
       serverThreads={threads}
       initialRecipient={initialRecipient}
       initialMessagesByThread={initialMessages}
+      initialUnreadByThread={initialUnreadByThread}
     />
   );
 }

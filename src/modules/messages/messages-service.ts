@@ -71,6 +71,42 @@ export async function fetchYarnMessages(
 }
 
 /**
+ * Per-thread unread counts for the signed-in student (migration 0024).
+ * Fails soft to an empty map when 0024 has not been applied yet (PGRST202),
+ * so the dormant Yarn UI never breaks.
+ */
+export async function fetchYarnUnreadCounts(): Promise<Record<string, number>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return {};
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return {};
+
+  const { data, error } = await supabase.rpc("messages_thread_unread_counts");
+  if (error || !Array.isArray(data)) return {};
+
+  const counts: Record<string, number> = {};
+  for (const row of data as Record<string, unknown>[]) {
+    counts[String(row.thread_id)] = Number(row.unread_count ?? 0);
+  }
+  return counts;
+}
+
+/** Total unread Yarn messages for the header badge; 0 when unavailable. */
+export async function fetchYarnUnreadTotal(): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return 0;
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return 0;
+
+  const { data, error } = await supabase.rpc("messages_unread_total");
+  if (error) return 0;
+  const total = Number(data ?? 0);
+  return Number.isFinite(total) ? total : 0;
+}
+
+/**
  * Moderator-only list of REPORTED Yarn conversations (evidence-held from 24h wipe).
  * Admins are blocked inside Postgres.
  */

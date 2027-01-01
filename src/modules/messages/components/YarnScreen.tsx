@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/modules/core/auth-context";
 import { EmptyState } from "@/modules/core/components/StateViews";
 import { REPORT_REASONS, type ReportReason } from "@/modules/reports/types";
 import {
+  getYarnUnreadCountsAction,
   loadYarnThreadMessagesAction,
+  markYarnThreadReadAction,
   reportYarnThreadAction,
   searchYarnRecipientsAction,
   sendYarnMessageAction,
@@ -14,6 +16,8 @@ import {
 } from "../messages-actions";
 import {
   formatYarnExpiryCountdown,
+  hasNewYarnMessages,
+  mergeYarnMessages,
   validateYarnMessageBody,
 } from "../messages-utils";
 import {
@@ -25,9 +29,12 @@ import {
 import {
   YARN_BRAND_NAME,
   YARN_MAX_MESSAGE_LENGTH,
+  YARN_THREAD_POLL_INTERVAL_MS,
+  YARN_UNREAD_POLL_INTERVAL_MS,
   type YarnMessageRecord,
   type YarnRecipientOption,
   type YarnThreadSummary,
+  type YarnUnreadCounts,
 } from "../types";
 
 function formatShortTime(iso: string): string {
@@ -58,6 +65,7 @@ export function YarnScreen({
   serverThreads,
   initialRecipient = null,
   initialMessagesByThread,
+  initialUnreadByThread = {},
 }: {
   isEnabled: boolean;
   currentUserId: string | null;
@@ -65,6 +73,7 @@ export function YarnScreen({
   serverThreads: YarnThreadSummary[];
   initialRecipient?: YarnRecipientOption | null;
   initialMessagesByThread?: Record<string, YarnMessageRecord[]>;
+  initialUnreadByThread?: YarnUnreadCounts;
 }) {
   const { isSupabaseReady, user } = useAuth();
   const isPreview = !isSupabaseReady;
@@ -87,6 +96,14 @@ export function YarnScreen({
   const [messagesByThread, setMessagesByThread] = useState<
     Record<string, YarnMessageRecord[]>
   >(isPreview ? SEED_PREVIEW_YARN_MESSAGES : (initialMessagesByThread ?? {}));
+  const [unreadByThread, setUnreadByThread] = useState<YarnUnreadCounts>(
+    initialUnreadByThread
+  );
+  // Latest messages for interval callbacks without re-subscribing the timer.
+  const messagesRef = useRef(messagesByThread);
+  useEffect(() => {
+    messagesRef.current = messagesByThread;
+  }, [messagesByThread]);
   const [activePeer, setActivePeer] = useState<YarnRecipientOption | null>(
     matchedInitialThread ? null : initialRecipient
   );
@@ -111,6 +128,69 @@ export function YarnScreen({
     () => (selectedThreadId ? messagesByThread[selectedThreadId] ?? [] : []),
     [messagesByThread, selectedThreadId]
   );
+
+  // Opening/selecting a conversation clears its badge and writes the read marker.
+  useEffect(() => {
+    if (isPreview || !selectedThreadId) return;
+    // Persist the read marker; the row badge is cleared from the openThread
+    // event handler and the active row always renders with a zero badge.
+    void markYarnThreadReadAction(selectedThreadId);
+  }, [selectedThreadId, isPreview]);
+
+  // Live updates for the open thread: poll new messages while the tab is visible.
+  useEffect(() => {
+    if (isPreview || !selectedThreadId) return;
+    const id = selectedThreadId;
+    let cancelled = false;
+
+    const poll = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const res = await loadYarnThreadMessagesAction(id);
+      if (cancelled || !res.ok) return;
+      const current = messagesRef.current[id] ?? [];
+      if (!hasNewYarnMessages(current, res.messages)) return;
+      const merged = mergeYarnMessages(current, res.messages);
+      setMessagesByThread((prev) => ({ ...prev, [id]: merged }));
+      // Incoming message while open: keep the thread marked read and badge clear.
+      setUnreadByThread((prev) => (prev[id] ? { ...prev, [id]: 0 } : prev));
+      void markYarnThreadReadAction(id);
+    };
+
+    const timer = setInterval(poll, YARN_THREAD_POLL_INTERVAL_MS);
+    const onVisible = () => {
+      if (typeof document !== "undefined" && !document.hidden) void poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [selectedThreadId, isPreview]);
+
+  // Slow refresh of per-thread unread badges for the conversation list.
+  // Inert in preview, when the module is OFF, or for signed-out visitors.
+  useEffect(() => {
+    if (isPreview || !isEnabled || !effectiveUserId) return;
+    let cancelled = false;
+
+    const refresh = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const res = await getYarnUnreadCountsAction();
+      if (!cancelled && res.ok) setUnreadByThread(res.counts);
+    };
+
+    const timer = setInterval(refresh, YARN_UNREAD_POLL_INTERVAL_MS);
+    const onVisible = () => {
+      if (typeof document !== "undefined" && !document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isPreview, isEnabled, effectiveUserId]);
 
   if (!isPreview && !isEnabled) {
     return (
@@ -191,6 +271,9 @@ export function YarnScreen({
     setActivePeer(null);
     setReportOpen(false);
     setSelectedThreadId(thread.threadId);
+    setUnreadByThread((prev) =>
+      prev[thread.threadId] ? { ...prev, [thread.threadId]: 0 } : prev
+    );
 
     if (isPreview || messagesByThread[thread.threadId]) return;
 
@@ -475,11 +558,14 @@ export function YarnScreen({
             <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)]">
               {threads.map((t) => {
                 const active = t.threadId === selectedThreadId;
+                // The open conversation is always treated as read on screen.
+                const unreadCount = active ? 0 : (unreadByThread[t.threadId] ?? 0);
                 return (
                   <li key={t.threadId}>
                     <button
                       type="button"
                       onClick={() => void openThread(t)}
+                      aria-current={active ? "true" : undefined}
                       className={`flex min-h-[56px] w-full cursor-pointer flex-col items-start gap-0.5 px-3 py-2.5 text-left ${
                         active
                           ? "bg-[var(--brand-accent-tint)] text-[var(--text)]"
@@ -487,8 +573,18 @@ export function YarnScreen({
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="truncate text-[14px] font-semibold text-[var(--text)]">
-                          {t.peerDisplayName}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-[14px] font-semibold text-[var(--text)]">
+                            {t.peerDisplayName}
+                          </span>
+                          {unreadCount > 0 ? (
+                            <span
+                              aria-label={`${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`}
+                              className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--status-urgent)] px-1 text-[11px] font-bold leading-none text-white tabular-nums"
+                            >
+                              {unreadCount > 9 ? "9+" : unreadCount}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="shrink-0 text-[12px] text-[var(--text-soft)]">
                           {formatShortTime(t.lastMessageAt)}
