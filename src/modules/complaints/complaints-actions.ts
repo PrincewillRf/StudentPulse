@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { validateCreateComplaintInput } from "./complaints-utils";
 import type { AnonymousAuthorLookupResult, ComplaintStatus } from "./types";
 
@@ -30,7 +31,12 @@ export async function createComplaintAction(input: {
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message || "Could not submit complaint." };
+    return {
+      ok: false,
+      message:
+        getRateLimitMessage(error) ??
+        (error?.message || "Could not submit complaint."),
+    };
   }
 
   revalidatePath("/complaints");

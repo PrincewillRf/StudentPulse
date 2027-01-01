@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { fetchFeedPostsPage } from "./feed-service";
 import { validateCreatePostInput } from "./validation";
 import type {
@@ -66,7 +67,9 @@ export async function createPostAction(
   if (error || !postId) {
     return {
       ok: false,
-      message: "Could not publish your post right now. Try again.",
+      message:
+        getRateLimitMessage(error) ??
+        "Could not publish your post right now. Try again.",
     };
   }
 

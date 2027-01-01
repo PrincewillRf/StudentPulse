@@ -17,5 +17,10 @@ next-env.d.ts
 .supabase
 # Logs
 *.log
+# Runtime/local logs directory (kept on disk, never committed — may contain personal data)
+/logs/
+# Supabase CLI local/linked state
+supabase/.temp/
+
 # Temporary Office files
 ~$*

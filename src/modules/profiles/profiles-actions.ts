@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import {
+  getAccountErasureConfig,
+  getSupabaseAdminClient,
+} from "@/modules/core/supabase-admin";
 import { isValidCampusId, validateNewNameRecord, validateProfileInput } from "./validation";
 import type { DepartmentRecord, FacultyRecord } from "./types";
 
@@ -275,12 +279,52 @@ export async function deleteOwnAccountAction(input: {
     };
   }
 
-  const { error } = await supabase.rpc("profiles_anonymize_own_account");
-  if (error) {
-    return {
-      status: "error",
-      message: "Could not delete your account right now. Try again.",
-    };
+  // Full auth.users erasure is opt-in and only safe once retained content has
+  // been reassigned to a retention sentinel (content FKs are ON DELETE CASCADE).
+  const erasure = getAccountErasureConfig();
+  const adminClient = getSupabaseAdminClient();
+  const fullErasureArmed =
+    erasure.enabled && Boolean(erasure.sentinelUserId) && Boolean(adminClient);
+
+  if (fullErasureArmed && erasure.sentinelUserId) {
+    // Reassign posts/comments/reports/complaints/reviews to the sentinel and
+    // anonymise the profile in one transactional RPC. Abort before any auth
+    // deletion if this fails.
+    const { error: prepError } = await supabase.rpc(
+      "profiles_prepare_identity_erasure",
+      { p_sentinel_id: erasure.sentinelUserId }
+    );
+    if (prepError) {
+      return {
+        status: "error",
+        message:
+          "Could not complete account deletion. Your content was not changed. Please try again or contact support.",
+      };
+    }
+
+    // Content is now retained under "Deleted student"; personal rows cascade.
+    const { error: authDeleteError } = await adminClient!.auth.admin.deleteUser(
+      userData.user.id
+    );
+    if (authDeleteError) {
+      // The auth row (and its email) remains, but content is already safe.
+      return {
+        status: "error",
+        message:
+          "Your posts and comments were anonymised, but removing the login identity failed. Please contact support to finish account erasure.",
+      };
+    }
+  } else {
+    // Default self-serve deletion: anonymise profile + content attribution.
+    // The auth.users row (login email) is retained for security/legal records;
+    // see the Privacy page and supabase/migrations/0022 for full identity erasure.
+    const { error } = await supabase.rpc("profiles_anonymize_own_account");
+    if (error) {
+      return {
+        status: "error",
+        message: "Could not delete your account right now. Try again.",
+      };
+    }
   }
 
   revalidatePath("/me");

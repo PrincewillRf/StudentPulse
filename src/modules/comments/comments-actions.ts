@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { validateCommentBody } from "./tree-utils";
 
 export async function createCommentAction(input: {
@@ -34,7 +35,11 @@ export async function createCommentAction(input: {
     .single();
 
   if (error || !data) {
-    return { ok: false, message: "Could not post your comment right now." };
+    return {
+      ok: false,
+      message:
+        getRateLimitMessage(error) ?? "Could not post your comment right now.",
+    };
   }
 
   revalidatePath(`/posts/${input.postId}`);

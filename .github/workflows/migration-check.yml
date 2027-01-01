@@ -1,0 +1,63 @@
+name: Migration rehearsal
+
+# Replays every SQL migration from 0001 against a throwaway local Supabase
+# stack to catch ordering / fresh-DB / syntax problems before production.
+#
+# It is intentionally MANUAL (workflow_dispatch) for now: the early migrations
+# were applied incrementally to the long-lived dev project and some are not
+# idempotent, so the first clean replay may surface issues to fix. Once
+# `supabase db reset` passes locally and in this workflow, add the
+# pull_request/push triggers shown at the bottom to gate migration PRs.
+#
+# This workflow is separate from the required "CI" workflow (typecheck/lint/
+# test/build), so it cannot make the application build check red.
+
+on:
+  workflow_dispatch:
+    inputs:
+      supabase_version:
+        description: "Supabase CLI version (e.g. latest or 2.x)"
+        required: false
+        default: "latest"
+
+# To enable automatic gating after the first clean replay, replace the trigger
+# block above with:
+#
+# on:
+#   workflow_dispatch:
+#   pull_request:
+#     paths:
+#       - "supabase/migrations/**"
+#       - "supabase/config.toml"
+#   push:
+#     branches: ["main"]
+#     paths:
+#       - "supabase/migrations/**"
+
+jobs:
+  replay-migrations:
+    name: Fresh DB migration replay
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ inputs.supabase_version || 'latest' }}
+
+      - name: Show CLI version
+        run: supabase --version
+
+      - name: Start local Supabase stack
+        run: supabase db start
+
+      - name: Replay all migrations from scratch
+        run: supabase db reset
+
+      - name: Run pgTAP security/RLS tests
+        run: supabase test db
+
+      - name: List applied migrations
+        run: supabase migration list || true

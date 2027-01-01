@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { mapReportSubmissionError, validateReportInput } from "./validation";
 import type { SubmitReportInput, SubmitReportResult } from "./types";
 
@@ -40,7 +41,7 @@ export async function submitReportAction(
   if (error) {
     return {
       ok: false,
-      message: mapReportSubmissionError(error),
+      message: getRateLimitMessage(error) ?? mapReportSubmissionError(error),
     };
   }
 

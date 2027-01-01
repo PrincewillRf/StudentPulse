@@ -1,0 +1,42 @@
+# Minimal Supabase CLI configuration for LOCAL migration rehearsal only.
+#
+# This does NOT configure or change the hosted dev/live projects — those are
+# managed in the Supabase dashboard. It lets the CLI run the numbered SQL
+# migrations against a throwaway local Postgres/Auth stack:
+#
+#   supabase db start     # first time: starts local stack + applies migrations
+#   supabase db reset     # drop and replay every migration from 0001
+#
+# If this minimal file ever misses a setting for your CLI version, run
+# `supabase init` in a scratch folder and merge the generated defaults.
+
+project_id = "studentpulse"
+
+[api]
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 15
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback"]
+
+[auth.email]
+# Local rehearsal only — do not mirror this into hosted projects.
+enable_confirmations = false
+
+[storage]
+# No Storage buckets are used yet (photos are external URLs).
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[analytics]
+enabled = false

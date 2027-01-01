@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { validateFareAmount, validateFareComplaintInput } from "./fare-utils";
 
 /**
@@ -125,7 +126,10 @@ export async function submitFareComplaintAction(input: {
   if (error || !data) {
     return {
       ok: false,
-      message: error?.message || "Could not submit your complaint. Try again.",
+      message:
+        getRateLimitMessage(error) ??
+        error?.message ??
+        "Could not submit your complaint. Try again.",
     };
   }
 

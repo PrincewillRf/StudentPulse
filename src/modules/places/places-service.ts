@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { clampLimit, LIST_LIMITS } from "@/modules/core/pagination";
 import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
 import { summarizeRatings } from "./places-utils";
 import type {
@@ -18,9 +19,13 @@ export function getPlacesTimestampMs(): number {
   return Date.now();
 }
 
-export async function fetchPlacesList(): Promise<PlaceRecord[]> {
+export async function fetchPlacesList(
+  options: { limit?: number } = {}
+): Promise<PlaceRecord[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
+
+  const limit = clampLimit(options.limit, LIST_LIMITS.placesDirectory);
 
   const { data: placesData, error } = await supabase
     .from("places_places")
@@ -30,7 +35,7 @@ export async function fetchPlacesList(): Promise<PlaceRecord[]> {
     .is("removed_at", null)
     .order("is_verified", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(120);
+    .limit(limit);
 
   if (error || !placesData || placesData.length === 0) return [];
 

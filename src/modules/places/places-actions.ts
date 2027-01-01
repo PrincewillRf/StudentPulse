@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { getRateLimitMessage } from "@/modules/core/errors";
 import { validateCreatePlaceInput } from "./places-utils";
 import type { PlaceCheckKind } from "./types";
 
@@ -74,7 +75,13 @@ export async function submitPlaceReviewAction(input: {
   });
 
   if (error) {
-    return { ok: false, message: error.message || "Could not save your review." };
+    return {
+      ok: false,
+      message:
+        getRateLimitMessage(error) ??
+        error.message ??
+        "Could not save your review.",
+    };
   }
 
   revalidatePath(`/places/${input.placeId}`);

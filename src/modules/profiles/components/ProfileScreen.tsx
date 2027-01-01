@@ -971,9 +971,14 @@ export function ProfileScreen({
               </h2>
               <p className="mt-2 text-[14px] text-[var(--text-soft)]">
                 Your profile details and saved items will be cleared, and your
-                public name across past posts, comments, reviews, and named
-                complaints will become <strong>Deleted student</strong>. This
-                cannot be undone.
+                public name across past posts, comments, reviews, and complaints
+                becomes <strong>Deleted student</strong>. Your contributions stay
+                visible under that label, and this cannot be undone. Your login
+                email and authentication record are handled as described in the{" "}
+                <a href="/privacy" className="underline">
+                  Privacy Policy
+                </a>
+                .
               </p>
             </div>
 

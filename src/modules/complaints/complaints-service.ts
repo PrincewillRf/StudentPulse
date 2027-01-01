@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/modules/core/supabase-server";
+import { clampLimit, LIST_LIMITS } from "@/modules/core/pagination";
 import { fetchPublicDisplayNames } from "@/modules/profiles/profiles-service";
 import { getComplaintAuthorLabel, sortComplaintsBySupport } from "./complaints-utils";
 import type {
@@ -15,12 +16,16 @@ import type {
  * to NULL for guests, students, and admins.
  */
 
-export async function fetchGeneralComplaints(): Promise<ComplaintRecord[]> {
+export async function fetchGeneralComplaints(
+  options: { limit?: number } = {}
+): Promise<ComplaintRecord[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
 
   const { data: userData } = await supabase.auth.getUser();
   const uid = userData.user?.id ?? null;
+
+  const limit = clampLimit(options.limit, LIST_LIMITS.complaintsPublic);
 
   const { data: rows, error } = await supabase
     .from("complaints_public_list")
@@ -29,7 +34,7 @@ export async function fetchGeneralComplaints(): Promise<ComplaintRecord[]> {
     )
     .order("plusone_count", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(limit);
 
   if (error || !rows || rows.length === 0) return [];
 
@@ -111,7 +116,7 @@ export async function fetchMyComplaints(): Promise<MyComplaintRecord[]> {
     )
     .eq("author_id", uid)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(LIST_LIMITS.complaintsMine);
 
   if (error || !rows) return [];
 

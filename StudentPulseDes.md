@@ -1,5 +1,20 @@
-﻿4. The brief
+4. The brief
 This is the full specification. Save the text of this section as StudentPulseDes.md in the project folder so AI coding assistants read it at the start of every session.
+
+> ## Reconciliation addendum (current as of 1 Jan 2027)
+>
+> The body below is the original brief. Where implementation deliberately changed a rule, this addendum wins:
+>
+> 1. **Feed ordering (supersedes “shuffled among recent posts”, Part 2):** the client-side shuffle was removed. The feed is newest-first (`created_at DESC, id DESC`) with keyset-cursor pagination (“Load more”) and server-side campus/faculty/department/search filters (see `REDESIGN.md` Phase 2).
+> 2. **Report auto-hide (supersedes “3 or more reports hide a post”, Part 2):** automatic hiding at 3 reports was removed in migration `0016`. Every report now enters the Admin and Moderator queues immediately and content is hidden only by an explicit moderator/admin action.
+> 3. **Visual tokens (refines Part 7):** the Dec 2026 redesign uses primary `#262c6b`, accent `#2d7f66`, 16px body text, a centred ~680px feed column, a ~56px mobile header and a desktop sidebar. `REDESIGN.md` carries the full token table; the Part 7 values remain the original reference.
+> 4. **Messages / “Yarn”:** a dormant 24-hour direct-messaging module was added (migration `0020_messages_yarn.sql`, `src/modules/messages/`) but `core_modules.messages.is_enabled` stays **false** and it is absent from the v1 bottom navigation, matching “not built in v1”. It must stay off until Terms/Privacy are updated.
+> 5. **Account deletion:** the self-serve action anonymises the profile and content attribution but keeps the `auth.users` login row by default (content FKs are `ON DELETE CASCADE`, so a direct auth delete would erase posts/comments). Full identity erasure is an explicit opt-in: migration `0022_account_identity_erasure.sql` reassigns retained content to a “Deleted student” sentinel, then the service-role Admin API deletes the auth user, gated by `SUPABASE_SERVICE_ROLE_KEY` + `ACCOUNT_ERASURE_ENABLED` + `ACCOUNT_ERASURE_SENTINEL_USER_ID`. Privacy copy reflects both modes.
+> 6. **Abuse rate limits:** in addition to the voting caps in migration `0017`, migration `0021_abuse_rate_limits.sql` enforces rolling-window insert limits on posts, comments, reports, complaints, fare complaints and place reviews via database triggers.
+> 7. **Migrations:** numbered files now run through `0022`. `0019_complaints_moderation_queue.sql` and `0020_messages_yarn.sql` came from the parallel audit/UI changeset; `0021`/`0022` are the security additions above. Apply `0019 → 0022` in order to **dev only**; never to `studentpulse-live` without the production runbook.
+>
+> End addendum.
+
 Part 1. Overview, roles and global rules
 Campuses and names
 Campuses: Permsite, Ishieke, Presco, CAS.
