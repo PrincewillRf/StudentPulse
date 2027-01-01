@@ -1,6 +1,6 @@
 # Module: `messages` (**Yarn**)
 
-> **Status:** Built dormant (OFF by default in `core_modules.messages`). Migration `0020_messages_yarn.sql` is **Proposed (not applied)**. Placement wired (Option 4 + inline `Yarn` right after student author names on posts), hidden whenever `is_enabled = false`.
+> **Status:** Built dormant (OFF by default in `core_modules.messages`). Migration `0020_messages_yarn.sql` is **Applied on `studentpulse-dev` (1 Jan 2027; `studentpulse-live` untouched)**. Placement wired (Option 4 + inline `Yarn` right after student author names on posts), hidden whenever `is_enabled = false`.
 
 ## What it does
 **Yarn** is a lightweight 1-on-1 text-only direct messaging feature for EBSU students that auto-wipes messages from the database after **24 hours**.
