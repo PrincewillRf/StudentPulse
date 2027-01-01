@@ -34,6 +34,14 @@ export default function TermsPage() {
           abuse prevention, moderators can view the identity behind an anonymous
           complaint, and every view is permanently recorded in the audit log.
         </p>
+        <p className="text-[15px] text-[var(--text-soft)]">
+          When Yarn (1-on-1 student messaging) is enabled, messages are
+          text-only and automatically deleted after 24 hours. You can block or
+          report any conversation at any time. If a conversation is reported,
+          its messages are held past 24 hours until a moderator resolves the
+          report, after which expired messages are purged. Admins cannot access
+          Yarn messages.
+        </p>
         <div className="pt-2">
           <Link
             href="/me"

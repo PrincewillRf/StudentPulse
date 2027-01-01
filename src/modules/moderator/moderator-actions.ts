@@ -23,6 +23,8 @@ function revalidateModeratorPaths() {
   revalidatePath("/me");
   revalidatePath("/");
   revalidatePath("/transport");
+  revalidatePath("/messages");
+  revalidatePath("/posts/[id]", "page");
 }
 
 export async function toggleModuleAction(input: {

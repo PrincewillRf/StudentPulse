@@ -23,9 +23,26 @@ export default function PrivacyPage() {
           choose to add (display name, home campus, faculty, department, level,
           and optional matric number).
         </p>
+        <h2 className="pt-2 text-[16px] font-semibold text-[var(--text)]">
+          Account deletion and your data
+        </h2>
         <p className="text-[15px] text-[var(--text-soft)]">
-          When you delete your account, your profile and email are removed and
-          your posts and comments are anonymised (subject to legal review).
+          Deleting your account in the app clears your profile details and saved
+          items, and attributes your past posts, comments, reviews and complaints
+          to <strong>Deleted student</strong>. Those contributions are retained
+          so campus information and moderation records stay intact, but they are
+          no longer linked to your profile.
+        </p>
+        <p className="text-[15px] text-[var(--text-soft)]">
+          By default, your login email and authentication record are retained in
+          our authentication system for security, audit and legal obligations.
+          Where the operator has enabled full identity erasure, the
+          authentication record is permanently deleted after your contributions
+          are transferred to a retained “Deleted student” account. You may also
+          contact the operator to request complete identity erasure. This
+          practice will be finalised following the NDPA 2023 legal review.
+        </p>
+        <p className="text-[15px] text-[var(--text-soft)]">
           Moderators may view a user’s email, matric number, or anonymous
           complaint identity only when needed, and every view is logged in the
           audit log.
@@ -33,6 +50,15 @@ export default function PrivacyPage() {
         <p className="text-[15px] text-[var(--text-soft)]">
           Guests cannot view post or Lost &amp; Found photos or Lost contact
           details. Places photos remain visible to guests to help visitors.
+        </p>
+        <p className="text-[15px] text-[var(--text-soft)]">
+          When Yarn (1-on-1 text messaging) is enabled, message text is stored
+          temporarily for up to 24 hours and then deleted automatically.
+          Reported conversations are temporarily held from automatic deletion
+          until a moderator completes a review. Admins never have access to
+          Yarn threads or messages. Moderators can open only reported
+          conversations with a written reason, and every view is permanently
+          recorded in the audit log.
         </p>
         <div className="pt-2">
           <Link
